@@ -655,6 +655,13 @@
   }
   .bk-livebadge i { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: bkBlink 0.9s steps(2) infinite; }
   @keyframes bkBlink { 50% { opacity: 0.2; } }
+  /* 8강 진행 순서 칩(1~4경기) — 카드 오른쪽 위 모서리에 얹는다(높이를 안 바꾼다) */
+  .bk-no {
+    position: absolute; top: -10px; right: 10px; z-index: 3;
+    background: var(--gold-hi); color: var(--dark);
+    font-size: clamp(10px, 0.8vw, 13px); font-weight: 800; letter-spacing: 1px;
+    padding: 2px 8px; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
   .bk-time {
     font-size: clamp(10px, 0.9vw, 13px);
     color: rgba(var(--cream-rgb),0.4);
@@ -746,18 +753,18 @@
 
 
 
-  /* ── 우상단: 현재 시각 + 테마 전환 ──
-     시각은 또렷하게(한국시간 24시간 HH:mm · 2026-11-21 사용자 "tv 스코어보드에도 시간 넣을까? 럭셔리/클래식 버튼 있는 곳에"),
-     테마 버튼은 작게 아래로(사용자 "그 두 옵션 바꾸는건 더 작게") — 콘솔의 '🎨 TV 테마' 버튼과 같은 일을 한다 ── */
-  .tv-corner {
-    position: fixed; top: 14px; right: 20px; z-index: 50;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
-  }
+  /* ── 현재 시각: 점수판 제목 바 맨 오른쪽(경기 라벨 옆) — 한국시간 24시간 HH:mm ──
+     처음엔 화면 우상단 구석에 띄웠는데 코트 TV 는 가장자리가 잘리고(오버스캔) 점수판과 멀어서 눈이 안 갔다(2026-11-22 사용자 "코트 tv 에서 잘 나와야해") → 점수판 안으로. */
   .tv-clock {
-    font-family: var(--ui); font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: 2px;
-    color: var(--cream); text-shadow: 0 1px 8px rgba(0,0,0,0.55);
+    flex: none; margin-left: 4px; padding-left: 22px; position: relative;
+    font-family: var(--ui); font-weight: 700; font-size: clamp(22px, 2.2vw, 34px); line-height: 1; letter-spacing: 2px;
+    color: var(--cream); white-space: nowrap;
     font-variant-numeric: lining-nums tabular-nums;
   }
+  .tv-clock::before { content: ''; position: absolute; left: 0; top: -4px; bottom: -4px; width: 2px; background: rgba(var(--gold-rgb),0.55); border-radius: 1px; }
+  body.bracket-on .tv-clock { font-size: clamp(18px, 1.8vw, 26px); padding-left: 16px; }
+  /* 테마 버튼은 기본 숨김(?switch=1 이면 우상단에 작게) */
+  .theme-switch { position: fixed; top: 14px; right: 20px; z-index: 50; }
   .theme-switch {
     display: flex; gap: 2px; padding: 2px;
     background: rgba(0,0,0,0.45);
@@ -1126,6 +1133,7 @@
   <div class="sb-title">
     <div class="sb-title-text" id="tvTitle">PS i-League</div>
     <div class="sb-title-unit" id="tvTitleUnit"></div>
+    <div class="tv-clock" id="tvNow" aria-label="현재 시각"></div>
   </div>
 
   <!-- 헤더 -->
@@ -1192,12 +1200,9 @@
 
 <!-- 뷰는 '전체' 하나뿐 — 뷰 전환 버튼·키 없음. 대회 데이터가 없으면 점수판만 남는다.
      테마만 바꿀 수 있게 우상단에 작게 둔다(키오스크엔 마우스가 없어 사실상 안 보인다). -->
-<div class="tv-corner">
-  <div class="tv-clock" id="tvNow" aria-label="현재 시각"></div>
-  <div class="theme-switch" id="themeSwitch">
-    <button class="tbtn" data-t="luxury">럭셔리</button>
-    <button class="tbtn" data-t="classic">클래식</button>
-  </div>
+<div class="theme-switch" id="themeSwitch">
+  <button class="tbtn" data-t="luxury">럭셔리</button>
+  <button class="tbtn" data-t="classic">클래식</button>
 </div>
 
 <!-- ── 하단 패널 (통합순위 / 대진표) ──
@@ -1221,12 +1226,12 @@
 <div class="conn-dot" id="connDot"></div>
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
-<!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). -->
-<!--TVBUILD:b27--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b27 · 자동갱신</div>
+<!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). -->
+<!--TVBUILD:b29--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b29 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b27"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b29"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -2173,8 +2178,9 @@
     const sc = (v) => (proj || v == null ? '' : v);
     const seedTag = (id) => { const s = bkSeedOf(t, id); return s ? `<span class="bk-seed">${tvEsc(s)}</span>` : ''; };
     const cls = 'bk-match' + (live ? ' live' : done ? ' done' : '');
-    const head = live ? `<div class="bk-livebadge"><i></i>LIVE</div>`
-      : (m.matchTime ? `<div class="bk-time">${tvEsc(m.matchTime)}</div>` : '');
+    const head = (live ? `<div class="bk-livebadge"><i></i>LIVE</div>`
+      : (m.matchTime ? `<div class="bk-time">${tvEsc(m.matchTime)}</div>` : ''))
+      + (m.playNo ? `<div class="bk-no">${m.playNo}경기</div>` : '');
     return `<div class="${cls}" data-done="${done ? 1 : 0}">
       ${head}
       <div class="bk-team${hWin ? ' win' : ''}${aWin ? ' lose' : ''}${m.advH ? ' adv' : ''}">${seedTag(hId)}<span class="nm">${tvEsc(hName)}</span><span class="sc">${tvEsc(sc(hs))}</span></div>
@@ -2407,6 +2413,23 @@
     </div>`;
   }
 
+  // 8강 진행(경기) 순서 — tournament-app.js 의 knockoutPlayOrder 를 글자 그대로 복사했다(2026-11-22 · 사용자 "코트tv 8강 순서도 반영해줘").
+  // 대진 트리(연결선)는 rounds[0] 배열 순서 그대로 두고, 치르는 순서만 카드에 1~4경기 칩으로 단다. 조 1위 정보(groupWinners)가 없는 옛 본선은 칩 없음.
+  // >>> ko-order
+  function knockoutPlayOrder(bracket) {
+    const rd = (bracket && bracket.rounds && bracket.rounds[0]) || [];
+    const ids = rd.map((m) => m.id);
+    const gw = bracket && bracket.groupWinners;
+    if (!gw || rd.length !== 4) return ids;
+    const has = (m, t) => !!t && (m.home === t || m.away === t);
+    const a = rd.find((m) => has(m, gw.A));
+    const b = rd.find((m) => has(m, gw.B));
+    if (!a || !b || a === b) return ids;
+    const mid = rd.filter((m) => m !== a && m !== b).map((m) => m.id);
+    return bracket.a1Order === "last" ? [b.id, ...mid, a.id] : [a.id, ...mid, b.id];
+  }
+  // <<< ko-order
+
   function bkRenderBracket(t) {
     const cols = document.getElementById('bkCols');
     const kb = t.knockoutBracket;
@@ -2423,6 +2446,12 @@
       if (bkTitle) bkTitle.textContent = 'KNOCKOUT';
       // 빈 라운드로 뼈대를 세우고 → 이긴 팀을 다음 칸에 미리 올린다
       const full = bkAdvanceWinners(bkPadRounds(kb.rounds));
+      // 8강(4경기 · 조 1위 정보가 있는 본선)이면 진행 순서 번호를 단다
+      if (kb.groupWinners && full[0] && full[0].length === 4) {
+        knockoutPlayOrder({ rounds: [full[0]], groupWinners: kb.groupWinners, a1Order: kb.a1Order }).forEach((id, k) => {
+          const m = full[0].find((x) => x.id === id); if (m) m.playNo = k + 1;
+        });
+      }
       const lastIdx = full.length - 1;
       // 3·4위전은 결승 칼럼 하단에 배치(연결선이 가로지르지 않게)
       let html = full.map((rd, ri) => kkoCol(rd, ri === lastIdx ? kb.thirdPlaceMatch : null)).join('');
