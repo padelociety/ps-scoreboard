@@ -1226,12 +1226,12 @@
 <div class="conn-dot" id="connDot"></div>
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
-<!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). -->
-<!--TVBUILD:b29--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b29 · 자동갱신</div>
+<!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). -->
+<!--TVBUILD:b30--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b30 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b29"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b30"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -2451,6 +2451,12 @@
         knockoutPlayOrder({ rounds: [full[0]], groupWinners: kb.groupWinners, a1Order: kb.a1Order }).forEach((id, k) => {
           const m = full[0].find((x) => x.id === id); if (m) m.playNo = k + 1;
         });
+        // 화면 위→아래로 1,2,3,4 가 읽히게(사용자 "트리가 1,2,4,3 인데 1,2,3,4 로") — 4강 짝(0·1번 / 2·3번)은 그대로 두고 **짝 안에서만** 진행 순서로 정렬한다.
+        // 연결선은 칸 위치(2k·2k+1 → k)로 이으므로 짝이 같으면 선이 안 꼬이고, 4강 대진(누가 누구와)도 안 바뀐다. 진행 순서 번호는 칩으로 그대로 보인다.
+        // 위 칸 '이긴 팀' 미리 올리기(bkAdvanceWinners)는 이미 끝났으니 홈/원정 자리도 그대로다.
+        if (full[0].every((m) => m.playNo)) {
+          full[0] = [...full[0].slice(0, 2).sort((a, b) => a.playNo - b.playNo), ...full[0].slice(2, 4).sort((a, b) => a.playNo - b.playNo)];
+        }
       }
       const lastIdx = full.length - 1;
       // 3·4위전은 결승 칼럼 하단에 배치(연결선이 가로지르지 않게)
