@@ -746,21 +746,33 @@
 
 
 
-  /* ── 테마 전환 (우상단) — 콘솔의 '🎨 TV 테마' 버튼과 같은 일을 한다 ── */
+  /* ── 우상단: 현재 시각 + 테마 전환 ──
+     시각은 또렷하게(한국시간 24시간 HH:mm · 2026-11-21 사용자 "tv 스코어보드에도 시간 넣을까? 럭셔리/클래식 버튼 있는 곳에"),
+     테마 버튼은 작게 아래로(사용자 "그 두 옵션 바꾸는건 더 작게") — 콘솔의 '🎨 TV 테마' 버튼과 같은 일을 한다 ── */
+  .tv-corner {
+    position: fixed; top: 14px; right: 20px; z-index: 50;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  }
+  .tv-clock {
+    font-family: var(--ui); font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: 2px;
+    color: var(--cream); text-shadow: 0 1px 8px rgba(0,0,0,0.55);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
   .theme-switch {
-    position: fixed; top: 18px; right: 20px; z-index: 50;
-    display: flex; gap: 4px; padding: 4px;
-    background: rgba(0,0,0,0.55);
-    border: 1px solid rgba(var(--gold-rgb),0.28);
+    display: flex; gap: 2px; padding: 2px;
+    background: rgba(0,0,0,0.45);
+    border: 1px solid rgba(var(--gold-rgb),0.22);
     border-radius: 999px;
-    opacity: 0.35; transition: opacity 0.25s;
+    opacity: 0.3; transition: opacity 0.25s;
   }
   .theme-switch:hover { opacity: 1; }
+  .theme-switch { display: none; }                  /* 기본은 숨김(2026-11-21 사용자 "숨기자") — 테마는 콘솔 리모컨 · T 키 · ?theme= 로 바꾼다 · 주소에 ?switch=1 이면 보인다 */
+  body.show-switch .theme-switch { display: flex; }
   .tbtn {
     font-family: var(--ui);
-    font-size: 14px; font-weight: 700; letter-spacing: 2px;
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
     color: rgba(var(--cream-rgb),0.6);
-    background: transparent; border: none; padding: 6px 14px;
+    background: transparent; border: none; padding: 3px 8px;
     border-radius: 999px; cursor: pointer; transition: all 0.2s;
   }
   .tbtn:hover { color: var(--cream); }
@@ -1180,9 +1192,12 @@
 
 <!-- 뷰는 '전체' 하나뿐 — 뷰 전환 버튼·키 없음. 대회 데이터가 없으면 점수판만 남는다.
      테마만 바꿀 수 있게 우상단에 작게 둔다(키오스크엔 마우스가 없어 사실상 안 보인다). -->
-<div class="theme-switch" id="themeSwitch">
-  <button class="tbtn" data-t="luxury">럭셔리</button>
-  <button class="tbtn" data-t="classic">클래식</button>
+<div class="tv-corner">
+  <div class="tv-clock" id="tvNow" aria-label="현재 시각"></div>
+  <div class="theme-switch" id="themeSwitch">
+    <button class="tbtn" data-t="luxury">럭셔리</button>
+    <button class="tbtn" data-t="classic">클래식</button>
+  </div>
 </div>
 
 <!-- ── 하단 패널 (통합순위 / 대진표) ──
@@ -1206,12 +1221,12 @@
 <div class="conn-dot" id="connDot"></div>
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
-<!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). -->
-<!--TVBUILD:b25--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b25 · 자동갱신</div>
+<!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). -->
+<!--TVBUILD:b27--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b27 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b25"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b27"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -1601,6 +1616,16 @@
   const BK_VIEWS = ['all'];
   function bkNormView(v){ return BK_VIEWS.includes(v) ? v : null; }
   const bkView = 'all';
+
+  if (bkQS.get('switch') === '1') document.body.classList.add('show-switch');   // 테마 버튼은 기본 숨김
+  // ── 현재 시각 — 한국시간 24시간 HH:mm (TV 기기 시간대와 무관 · ?clock=0 이면 숨김) ──
+  (function () {
+    const el = document.getElementById('tvNow');   // ⚠️ #tvClock 은 점수판의 경기 경과 시간이다 — 다른 id
+    if (bkQS.get('clock') === '0') { el.style.display = 'none'; return; }
+    const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const tick = () => { const t = fmt.format(new Date()); if (el.textContent !== t) el.textContent = t; };
+    tick(); setInterval(tick, 1000);
+  })();
 
   // ── 테마: 럭셔리(기본) / 클래식 ──
   // 우선순위: ?theme= (키오스크 URL 로 못박기) > RTDB scoreboard.tvTheme (콘솔 리모컨)
