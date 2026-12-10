@@ -254,7 +254,7 @@
       <!-- ⚠️ 버전 표시가 없으면 "새 기능이 아직 안 보이는데" 를 확인할 방법이 없다 —
            새로고침을 했는지, 배포가 안 끝난 건지, 진짜로 없는 건지를 가를 수 없다.
            TV 의 `TV b22` 배지와 같은 역할. sw.js 의 CACHE 와 **함께** 올릴 것. -->
-      <span class="build caps" id="psBuild">b39</span>
+      <span class="build caps" id="psBuild">b40</span>
       <div class="conn caps"><i id="connDot"></i><span id="connText">Connecting</span></div>
       <button class="tbtn caps" id="btnVoice" onclick="toggleVoice()"><i></i><span>Voice On</span></button>
       <button class="tbtn caps" id="btnMusic" onclick="toggleMusic()"><i></i><span>Music Off</span></button>
@@ -1984,9 +1984,11 @@
     const fmts = t.knockoutFormats || {};
     const kb = t.knockoutBracket || {};
     const ko = [];
+    // 16강 포맷이 비었으면 8강 포맷을 따른다(토너먼트 앱 getRoundFormat 과 같은 규칙 · b40 — 예전엔 16강 포맷을 아예 못 읽었다)
+    const fmtOf = (label) => { const k = tdFormatKey(label); return fmts[k] || (k === 'roundOf16' ? fmts.quarterFinals : '') || ''; };
     (kb.rounds || []).forEach((rd, ri) => (rd || []).forEach((m) => {
       const label = m.round || `Round ${ri + 1}`;
-      ko.push(row(m, 'ko', TD_SET_FORMATS.includes(fmts[tdFormatKey(label)]), label, fmts[tdFormatKey(label)]));
+      ko.push(row(m, 'ko', TD_SET_FORMATS.includes(fmtOf(label)), label, fmtOf(label)));
     }));
     if (kb.thirdPlaceMatch) {
       const m = kb.thirdPlaceMatch;
@@ -2055,8 +2057,8 @@
       // 심판이 설정에서 손으로 바꿔야 했다. 대회는 2듀스(스타포인트) · 형식 set1game8 이면 8게임 · 조별은 그 조의 게임 수 · 슈퍼TB 는 꺼진 채
       // (set2super 는 1–1 이 되면 [Save Set] 이 켠다). 경기 도중 설정에서 바꾸면 그 값이 이긴다.
       // b39: 대회에 듀스 규칙을 적었으면 그것(토너먼트 앱 8.60 deuceLimit — 0·1·2·99), 없으면 예전처럼 2듀스.
-      const dl = tdTournament && tdTournament.deuceLimit;
-      deuceLimit = [0, 1, 2, 99].includes(dl) ? dl : DEUCE_DEFAULT;
+      // b40: 녹아웃은 라운드마다 다를 수 있다(8.61 deuceByRound — 16강 골든 · 8강부터 2듀스) — 그 라운드 값이 먼저.
+      deuceLimit = tdDeuceFor(tdTournament, m.kind === 'ko' ? tdFormatKey(m.label) : '');
       gameTarget = m.fmt === 'set1game8' ? 8 : (GAME_STEPS.includes(m.gTarget) ? m.gTarget : GAME_DEFAULT);
       superTB = false;
       S.thirdSet = m.fmt === 'set2super' ? 'stb' : m.fmt === 'set3' ? 'set' : '';
@@ -2103,10 +2105,18 @@
   // 라운드 이름 → knockoutFormats 키. ⚠️ 라운드 이름은 **만들 때의 언어**로 저장된다 —
   // 한글만 보면 영어로 만든 대회에서 포맷이 통째로 빠져 3세트 경기를 단판으로 저장한다.
   const TD_ROUND_KEYS = {
+    '16강': 'roundOf16', 'round of 16': 'roundOf16',
     '8강': 'quarterFinals', 'quarter finals': 'quarterFinals', 'quarterfinals': 'quarterFinals',
     '4강': 'semiFinals', 'semi finals': 'semiFinals', 'semifinals': 'semiFinals',
     '결승': 'final', 'final': 'final',
     '3/4위 결정전': 'semiFinals', '3rd place match': 'semiFinals',   // 3·4위전은 4강과 같은 형식
+  };
+  // 이 경기의 듀스 — 녹아웃 라운드 값(deuceByRound) → 대회 값(deuceLimit) → 2듀스. 3/4위전은 4강 키로 온다(TD_ROUND_KEYS).
+  const tdDeuceFor = (t, roundKey) => {
+    const ok = (v) => [0, 1, 2, 99].includes(v);
+    const by = (t && t.deuceByRound) || {};
+    if (roundKey && ok(by[roundKey])) return by[roundKey];
+    return ok(t && t.deuceLimit) ? t.deuceLimit : DEUCE_DEFAULT;
   };
   const tdFormatKey = (label) => TD_ROUND_KEYS[String(label || '').trim().toLowerCase()]
     || TD_ROUND_KEYS[String(label || '').trim()] || '';
