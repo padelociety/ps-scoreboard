@@ -254,7 +254,7 @@
       <!-- ⚠️ 버전 표시가 없으면 "새 기능이 아직 안 보이는데" 를 확인할 방법이 없다 —
            새로고침을 했는지, 배포가 안 끝난 건지, 진짜로 없는 건지를 가를 수 없다.
            TV 의 `TV b22` 배지와 같은 역할. sw.js 의 CACHE 와 **함께** 올릴 것. -->
-      <span class="build caps" id="psBuild">b40</span>
+      <span class="build caps" id="psBuild">b41</span>
       <div class="conn caps"><i id="connDot"></i><span id="connText">Connecting</span></div>
       <button class="tbtn caps" id="btnVoice" onclick="toggleVoice()"><i></i><span>Voice On</span></button>
       <button class="tbtn caps" id="btnMusic" onclick="toggleMusic()"><i></i><span>Music Off</span></button>
@@ -393,6 +393,14 @@
   </div>
 
   <div class="s-group">
+    <span class="caps">Court · 이 기기 코트</span>
+    <div class="frow"><label class="caps">Court</label>
+      <div class="sel"><select id="selSbCourt" onchange="pickSbCourt(this.value)" aria-label="점수판 코트"><option value="">공용 (코트 안 고름)</option></select></div>
+    </div>
+    <p class="hint" id="sbCourtHint">고른 코트의 점수판 칸에만 보낸다 — 그 코트 TV 는 tv.html?court=… 로 같은 칸을 본다(courts.html 에 코트마다 주소). 코트가 둘 이상이면 꼭 고른다.</p>
+  </div>
+
+  <div class="s-group">
     <span class="caps">Match · 수동 입력</span>
     <div class="frow"><label class="caps">Title</label><input class="in" type="text" id="inTitle" oninput="onTitleChange()" placeholder="대회명 / 매치"></div>
     <div class="frow"><label class="caps">Team A</label><input class="in" type="text" id="inNameA" oninput="onNameChange()" placeholder="팀 A"></div>
@@ -523,14 +531,56 @@
   const POINTS = ['0','15','30','40','AD'];
   const app = initializeApp(firebaseConfig);
   const db  = getDatabase(app);
-  const sbRef = ref(db, 'scoreboard');
+  // ── 코트별 점수판 칸 (2026-12-10) ── 기기마다 고른 코트(서버 코트 _id)의 칸 'scoreboards/<코트 id>' · 안 고르면 예전 공용 칸 'scoreboard'.
+  // 주소 ?court=<코트 id> 가 이기고 이 기기에 기억한다(?court= 를 비우면 공용으로 돌아간다). 코트 id 는 지점이 늘어도 겹치지 않는다.
+  // ⚠️ 같은 글자가 pwa-scoreboard/index.html · tv.html · obs.html · pwa-tournament/tournament-app.js 에 있다(테스트 tournamentCourtScoreboard 대조).
+  function sbPathOf(key) { return /^[a-f0-9]{24}$/.test(String(key || '')) ? 'scoreboards/' + key : 'scoreboard'; }
+  function sbCourtKey() {
+    try {
+      const q = new URLSearchParams(location.search).get('court');
+      if (q !== null) { localStorage.setItem('ps_sb_court', q); return sbPathOf(q) === 'scoreboard' ? '' : q; }
+      const k = localStorage.getItem('ps_sb_court') || '';
+      return sbPathOf(k) === 'scoreboard' ? '' : k;
+    } catch (_) { return ''; }
+  }
+  const SB_COURT = sbCourtKey();
+  const sbRef = ref(db, sbPathOf(SB_COURT));
   const $ = (id) => document.getElementById(id);
 
   // 연결 상태 표시
+  // 이 기기 코트 고르기 — 서버 공개 센터 목록(코트 id · 이름). 바꾸면 그 칸으로 다시 연다(구독이 칸 하나에 묶여 있다).
+  const SB_API = 'https://api.padelsociety.co.kr/api';
+  const sbCourtLabel = (ct) => (ct && (ct.name || (ct.courtNumber ? `코트 ${ct.courtNumber}` : ''))) || '코트';
+  window.pickSbCourt = (id) => {
+    try { localStorage.setItem('ps_sb_court', id || ''); } catch (_) {}
+    const u = new URL(location.href); u.searchParams.delete('court'); location.replace(u.toString());
+  };
+  (async () => {
+    const sel = $('selSbCourt');
+    if (!sel) return;
+    try {
+      const r = await fetch(`${SB_API}/center/list?limit=200`);
+      const j = await r.json();
+      const centers = (j && j.data && j.data.centers) || [];
+      for (const c of centers) {
+        const courts = Array.isArray(c.courts) ? c.courts : [];
+        if (!courts.length) continue;
+        const g = document.createElement('optgroup');
+        g.label = String(c.name || '센터');
+        for (const ct of courts) g.append(new Option(`${c.name || ''} · ${sbCourtLabel(ct)}`, String(ct._id)));
+        sel.append(g);
+      }
+    } catch (_) { /* 목록을 못 읽어도 고른 칸은 그대로 쓴다 */ }
+    if (SB_COURT && ![...sel.options].some((o) => o.value === SB_COURT)) sel.append(new Option(`코트 ${SB_COURT.slice(-4)}`, SB_COURT));
+    sel.value = SB_COURT;
+    const opt = sel.selectedOptions && sel.selectedOptions[0];
+    const tag = $('connText');
+    if (tag && SB_COURT && opt) tag.dataset.court = opt.textContent;
+  })();
   onValue(ref(db, '.info/connected'), snap => {
     const ok = snap.val() === true;
     $('connDot').classList.toggle('ok', ok);
-    $('connText').textContent = ok ? 'Connected' : 'Connecting';
+    $('connText').textContent = (ok ? 'Connected' : 'Connecting') + (SB_COURT ? ` · ${$('connText').dataset.court || '코트'}` : '');
   });
 
   const blank = () => ({ name:'', game:0, point:0, sets:[], serving:false });

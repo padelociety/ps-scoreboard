@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코트별 점수판 주소</title>
+<!--
+  코트별 점수판 주소 (2026-12-10 · 사용자 "코트 tv 두대에 각자 점수를 띄우는거까지 · 빠소 1호점도 따로 · 나중에 프랜차이즈 하면 계속 여러개 추가")
+  서버 공개 센터 목록(/center/list)의 코트마다 TV · OBS · PS Control 주소를 보여 준다 — 새 지점·코트를 서버에 등록하면 저절로 여기 뜬다(이 파일을 안 고친다).
+  주소의 ?court=<코트 id> 가 그 코트 칸(Firebase scoreboards/<코트 id>)을 고른다 · 기기에 기억된다. 코트를 안 고른 기기는 예전 공용 칸(scoreboard).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#071B20; --ink2:#123A42; --cream:#F2ECDC; --gold:#D9BC7A; --dim:rgba(242,236,220,.6); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:linear-gradient(160deg,var(--ink2),var(--ink)); color:var(--cream); min-height:100vh;
+         font-family:'IBM Plex Sans KR',system-ui,sans-serif; padding:24px 16px 48px; }
+  .wrap { max-width:880px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  p.lead { color:var(--dim); font-size:14px; margin:0 0 20px; line-height:1.6; }
+  .center { border:1px solid rgba(217,188,122,.35); border-radius:14px; padding:14px 16px; margin-bottom:14px; background:rgba(7,27,32,.45); }
+  .center h2 { font-size:16px; margin:0 0 10px; color:var(--gold); }
+  .court { display:grid; grid-template-columns:110px 1fr; gap:6px 12px; padding:10px 0; border-top:1px solid rgba(242,236,220,.1); align-items:center; }
+  .court:first-of-type { border-top:0; }
+  .court b { font-size:15px; }
+  .links { display:flex; flex-wrap:wrap; gap:6px; }
+  .links a, .links button { font:600 13px 'IBM Plex Sans KR',sans-serif; color:var(--ink); background:var(--cream); border:0; border-radius:8px;
+         padding:7px 10px; text-decoration:none; cursor:pointer; }
+  .links button { background:transparent; color:var(--gold); border:1px solid rgba(217,188,122,.5); }
+  .id { grid-column:2; font-size:11px; color:var(--dim); word-break:break-all; }
+  .shared { border-style:dashed; }
+  .msg { color:var(--dim); font-size:14px; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--gold); color:var(--ink); padding:8px 14px; border-radius:8px; font-weight:700; opacity:0; transition:opacity .2s; }
+  .toast.on { opacity:1; }
+  @media (max-width:520px) { .court { grid-template-columns:1fr; } .id { grid-column:1; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>코트별 점수판 주소</h1>
+  <p class="lead">코트마다 TV · OBS · PS Control 을 이 주소로 한 번 열면 그 기기는 그 코트 점수만 주고받아요(기기에 기억). 대회 앱 태블릿은 대진표 위 <b>이 태블릿 코트</b>에서 같은 코트를 고르세요. 새 지점·코트는 서버에 등록하면 여기 저절로 나와요.</p>
+  <div id="list"><p class="msg">센터 목록 불러오는 중…</p></div>
+</div>
+<div class="toast" id="toast">복사했어요</div>
+<script>
+  var API = 'https://api.padelsociety.co.kr/api';
+  var BASE = location.href.replace(/[^/]*([?#].*)?$/, '');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function courtLabel(ct) { return (ct && (ct.name || (ct.courtNumber ? '코트 ' + ct.courtNumber : ''))) || '코트'; }
+  function linksFor(id) {
+    var q = '?court=' + encodeURIComponent(id);
+    return [['TV', BASE + 'tv.html' + q], ['OBS', BASE + 'obs.html' + q], ['PS Control', BASE + 'index.html' + q]];
+  }
+  function row(label, id) {
+    var ls = linksFor(id);
+    return '<div class="court"><b>' + esc(label) + '</b><div class="links">' +
+      ls.map(function (l) { return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a><button data-copy="' + esc(l[1]) + '">' + esc(l[0]) + ' 주소 복사</button>'; }).join('') +
+      '</div>' + (id ? '<div class="id">' + esc(id) + '</div>' : '') + '</div>';
+  }
+  document.addEventListener('click', function (e) {
+    var u = e.target && e.target.getAttribute && e.target.getAttribute('data-copy');
+    if (!u) return;
+    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () {
+      var t = document.getElementById('toast'); t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 1200);
+    }).catch(function () { prompt('주소를 복사하세요', u); });
+  });
+  fetch(API + '/center/list?limit=200').then(function (r) { return r.json(); }).then(function (j) {
+    var centers = (j && j.data && j.data.centers) || [];
+    var html = centers.filter(function (c) { return Array.isArray(c.courts) && c.courts.length; }).map(function (c) {
+      return '<section class="center"><h2>' + esc(c.name || '센터') + '</h2>' + c.courts.map(function (ct) { return row(courtLabel(ct), ct._id); }).join('') + '</section>';
+    }).join('');
+    html += '<section class="center shared"><h2>공용 칸 (예전 방식 · 코트 안 고름)</h2>' + row('공용', '') + '</section>';
+    document.getElementById('list').innerHTML = html;
+  }).catch(function () {
+    document.getElementById('list').innerHTML = '<p class="msg">센터 목록을 못 불러왔어요 — 잠시 뒤 새로고침해 주세요.</p>';
+  });
+</script>
+</body>
+</html>
