@@ -254,7 +254,7 @@
       <!-- ⚠️ 버전 표시가 없으면 "새 기능이 아직 안 보이는데" 를 확인할 방법이 없다 —
            새로고침을 했는지, 배포가 안 끝난 건지, 진짜로 없는 건지를 가를 수 없다.
            TV 의 `TV b22` 배지와 같은 역할. sw.js 의 CACHE 와 **함께** 올릴 것. -->
-      <span class="build caps" id="psBuild">b38</span>
+      <span class="build caps" id="psBuild">b39</span>
       <div class="conn caps"><i id="connDot"></i><span id="connText">Connecting</span></div>
       <button class="tbtn caps" id="btnVoice" onclick="toggleVoice()"><i></i><span>Voice On</span></button>
       <button class="tbtn caps" id="btnMusic" onclick="toggleMusic()"><i></i><span>Music Off</span></button>
@@ -425,7 +425,7 @@
   <div class="s-group">
     <span class="caps">Set Length · 세트 게임 수</span>
     <div class="frow"><label class="caps">Games</label>
-      <div class="seg" id="btnGameTarget"><button data-g="4" onclick="setGameTarget(4)">4게임</button><button data-g="6" onclick="setGameTarget(6)">6게임</button><button data-g="8" onclick="setGameTarget(8)">8게임</button></div>
+      <div class="seg" id="btnGameTarget"><button data-g="3" onclick="setGameTarget(3)">3게임</button><button data-g="4" onclick="setGameTarget(4)">4게임</button><button data-g="5" onclick="setGameTarget(5)">5게임</button><button data-g="6" onclick="setGameTarget(6)">6게임</button><button data-g="8" onclick="setGameTarget(8)">8게임</button></div>
     </div>
     <p class="hint" id="gameHint"></p>
   </div>
@@ -580,7 +580,8 @@
    *    하고, 세트 종료는 사람이 [Save Set] 으로 정한다(대회마다 규칙이 달라서다).
    *    이 값이 정하는 것은 **타이브레이크 시점과 TV 의 세트포인트 판정** 둘이다.
    */
-  const GAME_STEPS = [4, 6, 8];
+  // b39(2026-12-10): 3·5게임 — 대회 '라운드로빈 게임 수' 3게임 예선(토너먼트 앱 8.60)
+  const GAME_STEPS = [3, 4, 5, 6, 8];
   const GAME_DEFAULT = 6;
   let gameTarget = GAME_DEFAULT;
 
@@ -1901,11 +1902,22 @@
     if (off) d.setDate(d.getDate() + off);
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   }
+  // 영어 이름은 이름(first name)만 — 'Morrison Moon & Woojung Jang' → 'Morrison & Woojung' (2026-12-10 · 사용자 "영어이름일경우 너무 기니 이름만 보이게. 모든곳에서").
+  // 한글이 섞인 이름·한 단어 이름은 그대로. ⚠️ 토너먼트 앱 shortTeamName 과 글자 대조(backend/__tests__/tournamentShortName.test.js).
+  function shortPersonName(name) {
+    const s = String(name == null ? "" : name).trim();
+    if (!s || /[가-힣]/.test(s) || !/[A-Za-z]/.test(s)) return s;
+    return s.split(/\s+/)[0] || s;
+  }
+  function shortTeamName(name) {
+    const s = String(name == null ? "" : name);
+    return s.split(/(\s*[&\/]\s*)/).map((part, i) => (i % 2 ? part : shortPersonName(part))).join("");
+  }
   function tdAllNames(t) {
     const out = [];
     (t.registrations || []).forEach((r) => out.push(r.teamName || r.playerName));
     (t.groups || []).forEach((g) => (g.teams || []).forEach((x) => out.push(x.name)));
-    return out.map((n) => String(n || '').trim()).filter(Boolean);
+    return out.map((n) => shortTeamName(String(n || '').trim())).filter(Boolean);
   }
   function tdPick(items) {
     if (!Array.isArray(items)) return null;
@@ -1954,13 +1966,19 @@
     //    매치인지 말할 수가 없었다 — 점수를 되돌려 저장할 수 없던 이유가 이것이다.
     const row = (m, kind, setMode, label, fmt, gTarget) => ({
       id: m.id, kind, setMode, label: label || '', fmt: fmt || '', gTarget: gTarget || 0,
-      time: m.matchTime || '', a: nameOf(m.home), b: nameOf(m.away),
+      time: m.matchTime || '', a: shortTeamName(nameOf(m.home)), b: shortTeamName(nameOf(m.away)),
       done: !!m.completed, live: !!m.live,
       ha: typeof m.homeScore === 'number' ? m.homeScore : null,
       ab: typeof m.awayScore === 'number' ? m.awayScore : null,
     });
     // 조별리그 — 읽기 전용(이름만 채운다). 시각순.
-    const rr = (t.groups || []).flatMap((g) => (g.rounds || []).flat().map((m) => row(m, 'rr', false, '', '', g.gameTarget)))
+    // 조별 게임 수 — 조에 적힌 값(7팀 스페셜)이 먼저, 없으면 대회 '라운드로빈 게임 수'(토너먼트 앱 groupGameTargetOf 와 같은 규칙)
+    const rrGames = (g) => {
+      if (Number(g && g.gameTarget) >= 2) return Number(g.gameTarget);
+      const n = parseInt(t.roundRobinGames, 10);
+      return n >= 2 && n <= 9 ? n : 0;
+    };
+    const rr = (t.groups || []).flatMap((g) => (g.rounds || []).flat().map((m) => row(m, 'rr', false, '', '', rrGames(g))))
       .sort((x, y) => (x.time || '99:99').localeCompare(y.time || '99:99'));
     // 녹아웃 — 저장 대상. 라운드 순서 그대로(8강 → 4강 → 결승).
     const fmts = t.knockoutFormats || {};
@@ -2036,7 +2054,9 @@
       // b32(2026-11-12): 그 경기의 규칙을 맞춘다 — 예전엔 직전 경기(리그 태블릿이 남긴 골든포인트 · 6게임 · 슈퍼TB 켜짐)가 그대로 남아
       // 심판이 설정에서 손으로 바꿔야 했다. 대회는 2듀스(스타포인트) · 형식 set1game8 이면 8게임 · 조별은 그 조의 게임 수 · 슈퍼TB 는 꺼진 채
       // (set2super 는 1–1 이 되면 [Save Set] 이 켠다). 경기 도중 설정에서 바꾸면 그 값이 이긴다.
-      deuceLimit = DEUCE_DEFAULT;
+      // b39: 대회에 듀스 규칙을 적었으면 그것(토너먼트 앱 8.60 deuceLimit — 0·1·2·99), 없으면 예전처럼 2듀스.
+      const dl = tdTournament && tdTournament.deuceLimit;
+      deuceLimit = [0, 1, 2, 99].includes(dl) ? dl : DEUCE_DEFAULT;
       gameTarget = m.fmt === 'set1game8' ? 8 : (GAME_STEPS.includes(m.gTarget) ? m.gTarget : GAME_DEFAULT);
       superTB = false;
       S.thirdSet = m.fmt === 'set2super' ? 'stb' : m.fmt === 'set3' ? 'set' : '';

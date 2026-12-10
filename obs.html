@@ -322,6 +322,17 @@
    *    조건이 미묘하게 달랐다(슈퍼TB 를 빼느냐 마느냐). 거기에 배너까지 세 벌이 되면
    *    언젠가 갈라져서 '숫자는 타이브레이크인데 배너는 안 뜨는' 화면이 된다.
    */
+  // 영어 이름은 이름(first name)만 — 'Morrison Moon & Woojung Jang' → 'Morrison & Woojung' (2026-12-10 · 사용자 "영어이름일경우 너무 기니 이름만 보이게. 모든곳에서").
+  // 한글이 섞인 이름·한 단어 이름은 그대로. ⚠️ 토너먼트 앱 shortTeamName 과 글자 대조(backend/__tests__/tournamentShortName.test.js).
+  function shortPersonName(name) {
+    const s = String(name == null ? "" : name).trim();
+    if (!s || /[가-힣]/.test(s) || !/[A-Za-z]/.test(s)) return s;
+    return s.split(/\s+/)[0] || s;
+  }
+  function shortTeamName(name) {
+    const s = String(name == null ? "" : name);
+    return s.split(/(\s*[&\/]\s*)/).map((part, i) => (i % 2 ? part : shortPersonName(part))).join("");
+  }
   function gameTargetOf(S) {
     const n = S?.gameTarget | 0;
     return n >= 2 ? n : 6;
@@ -390,8 +401,8 @@
 
   function render(S) {
     document.getElementById('sbTitle').textContent  = S.title  || '';
-    document.getElementById('sbNameA').textContent  = S.a.name || '';
-    document.getElementById('sbNameB').textContent  = S.b.name || '';
+    document.getElementById('sbNameA').textContent  = shortTeamName(S.a.name || '');
+    document.getElementById('sbNameB').textContent  = shortTeamName(S.b.name || '');
 
     // 타이브레이크(6-6)·슈퍼TB(3세트)는 숫자 그대로, 아니면 15/30/40 매핑 (스타포인트 모드면 AD 대신 ⭐) — tv.html 과 동일 규칙
     const starMode = !!S.starPoint;

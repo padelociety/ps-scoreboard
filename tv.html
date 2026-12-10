@@ -1226,12 +1226,12 @@
 <div class="conn-dot" id="connDot"></div>
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
-<!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). -->
-<!--TVBUILD:b30--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b30 · 자동갱신</div>
+<!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
+<!--TVBUILD:b32--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b32 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b30"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b32"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -1435,7 +1435,7 @@
     const r = S.run;
     const on = !!(r && (r.n | 0) >= 3);
     if (on) {
-      const nm = (r.t === 'A' ? S.a?.name : S.b?.name) || (r.t === 'A' ? 'Team A' : 'Team B');
+      const nm = shortTeamName((r.t === 'A' ? S.a?.name : S.b?.name) || (r.t === 'A' ? 'Team A' : 'Team B'));
       const txt = `🔥 ${nm} ${r.n}연속`;
       if (el.textContent !== txt) el.textContent = txt;
     }
@@ -1479,8 +1479,8 @@
     if (!S) return;
 
     tvSetTitle(S.title || '');
-    document.getElementById('tvNameA').textContent = S.a?.name || '';
-    document.getElementById('tvNameB').textContent = S.b?.name || '';
+    document.getElementById('tvNameA').textContent = shortTeamName(S.a?.name || '');
+    document.getElementById('tvNameB').textContent = shortTeamName(S.b?.name || '');
 
     // 서브권
     document.getElementById('tvRowA').classList.toggle('serving', !!S.a?.serving);
@@ -1555,7 +1555,7 @@
     // 세트 획득 — 세트 칸이 하나 늘어났을 때만(정정으로 줄면 조용히)
     if (!firstPaint && curSet > prevSets && curSet > 0) {
       const a = S.a.sets[curSet - 1], b = S.b.sets[curSet - 1];
-      const who = a > b ? (S.a?.name || 'Team A') : b > a ? (S.b?.name || 'Team B') : '';
+      const who = shortTeamName(a > b ? (S.a?.name || 'Team A') : b > a ? (S.b?.name || 'Team B') : '');
       flashSet(`SET ${curSet}  ${Math.max(a, b)}-${Math.min(a, b)}`, who);
     }
     prevSets = curSet;
@@ -1875,8 +1875,8 @@
     if (rv !== bkThemeRemoteSeen) { bkThemeRemoteSeen = rv; bkThemeRemote = rv; }
     bkApplyTheme();
     // 조별 스테이지에서 지금 뛰는 경기를 짚기 위한 팀명·현재 게임스코어
-    bkLiveA  = ((S.a && S.a.name) || '').trim();
-    bkLiveB  = ((S.b && S.b.name) || '').trim();
+    bkLiveA  = shortTeamName(((S.a && S.a.name) || '').trim());
+    bkLiveB  = shortTeamName(((S.b && S.b.name) || '').trim());
     bkLiveGA = (S.a && S.a.game) || 0;
     bkLiveGB = (S.b && S.b.game) || 0;
     bkApply();
@@ -1890,7 +1890,20 @@
     return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  function bkNameOf(t, id) {
+  // 영어 이름은 이름(first name)만 — 'Morrison Moon & Woojung Jang' → 'Morrison & Woojung' (2026-12-10 · 사용자 "영어이름일경우 너무 기니 이름만 보이게. 모든곳에서").
+  // 한글이 섞인 이름·한 단어 이름은 그대로. ⚠️ 토너먼트 앱 shortTeamName 과 글자 대조(backend/__tests__/tournamentShortName.test.js).
+  function shortPersonName(name) {
+    const s = String(name == null ? "" : name).trim();
+    if (!s || /[가-힣]/.test(s) || !/[A-Za-z]/.test(s)) return s;
+    return s.split(/\s+/)[0] || s;
+  }
+  function shortTeamName(name) {
+    const s = String(name == null ? "" : name);
+    return s.split(/(\s*[&\/]\s*)/).map((part, i) => (i % 2 ? part : shortPersonName(part))).join("");
+  }
+  // 그리는 이름은 짧게 — 비교하는 쪽(bkLiveA/B · bkAllNames)도 같은 짧은 이름이라 강조·대회 고르기가 맞는다.
+  function bkNameOf(t, id) { return shortTeamName(bkFullNameOf(t, id)); }
+  function bkFullNameOf(t, id) {
     if (!id) return 'TBD';
     const reg = (t.registrations || []).find((r) => r.id === id);
     if (reg) return reg.teamName || reg.playerName || '?';
@@ -2045,9 +2058,9 @@
         </thead>
         <tbody>
           ${rows.map((s, i) => `
-            <tr class="${bkIsOnCourt(s.player && s.player.name) ? 'liverow' : ''}">
+            <tr class="${bkIsOnCourt(shortTeamName(s.player && s.player.name)) ? 'liverow' : ''}">
               <td class="rk">${i + 1}</td>
-              <td class="nm l">${tvEsc(s.player.name)}</td>
+              <td class="nm l">${tvEsc(shortTeamName(s.player.name))}</td>
               ${multiGroup ? `<td class="grp">${tvEsc(s.groupName)}</td>` : ''}
               <td>${tvEsc(s.wins)}</td>
               <td>${tvEsc(s.losses)}</td>
@@ -2079,12 +2092,12 @@
             const cls = [
               opt.bye && i === 0 ? 'top' : '',
               opt.cut && i === opt.cut - 1 && rows.length > opt.cut ? 'cut' : '',
-              bkIsOnCourt(s.team && s.team.name) ? 'liverow' : '',
+              bkIsOnCourt(shortTeamName(s.team && s.team.name)) ? 'liverow' : '',
             ].filter(Boolean).join(' ');
             return `
             <tr class="${cls}">
               <td class="rk">${i + 1}</td>
-              <td class="nm l">${tvEsc(s.team.name)}${opt.bye && i === 0 ? '<span class="bk-bye">8강 부전승</span>' : ''}</td>
+              <td class="nm l">${tvEsc(shortTeamName(s.team.name))}${opt.bye && i === 0 ? '<span class="bk-bye">8강 부전승</span>' : ''}</td>
               <td>${tvEsc(s.played)}</td>
               <td>${tvEsc(s.wins)}</td>
               <td class="gw">${tvEsc(s.gamesWon)}</td>
@@ -2447,14 +2460,16 @@
       // 빈 라운드로 뼈대를 세우고 → 이긴 팀을 다음 칸에 미리 올린다
       const full = bkAdvanceWinners(bkPadRounds(kb.rounds));
       // 8강(4경기 · 조 1위 정보가 있는 본선)이면 진행 순서 번호를 단다
-      if (kb.groupWinners && full[0] && full[0].length === 4) {
-        knockoutPlayOrder({ rounds: [full[0]], groupWinners: kb.groupWinners, a1Order: kb.a1Order }).forEach((id, k) => {
-          const m = full[0].find((x) => x.id === id); if (m) m.playNo = k + 1;
+      // b31 — 10팀 '본선 16강부터'(kb.playIn)면 8강은 full[1]. 그때는 16강 칸과 선으로 이어져 있어 짝 안 정렬을 하지 않는다(칩만).
+      const qi = kb.playIn ? 1 : 0;
+      if (kb.groupWinners && full[qi] && full[qi].length === 4) {
+        knockoutPlayOrder({ rounds: [full[qi]], groupWinners: kb.groupWinners, a1Order: kb.a1Order }).forEach((id, k) => {
+          const m = full[qi].find((x) => x.id === id); if (m) m.playNo = k + 1;
         });
         // 화면 위→아래로 1,2,3,4 가 읽히게(사용자 "트리가 1,2,4,3 인데 1,2,3,4 로") — 4강 짝(0·1번 / 2·3번)은 그대로 두고 **짝 안에서만** 진행 순서로 정렬한다.
         // 연결선은 칸 위치(2k·2k+1 → k)로 이으므로 짝이 같으면 선이 안 꼬이고, 4강 대진(누가 누구와)도 안 바뀐다. 진행 순서 번호는 칩으로 그대로 보인다.
         // 위 칸 '이긴 팀' 미리 올리기(bkAdvanceWinners)는 이미 끝났으니 홈/원정 자리도 그대로다.
-        if (full[0].every((m) => m.playNo)) {
+        if (qi === 0 && full[0].every((m) => m.playNo)) {
           full[0] = [...full[0].slice(0, 2).sort((a, b) => a.playNo - b.playNo), ...full[0].slice(2, 4).sort((a, b) => a.playNo - b.playNo)];
         }
       }
@@ -2545,7 +2560,7 @@
       (g.players || []).forEach((x) => out.push(x.name));
     });
     [t.americanoData, t.specialData].forEach((s) => (((s || {}).players) || []).forEach((p) => out.push(p.name)));
-    return out.map((n) => String(n || '').trim()).filter(Boolean);
+    return out.map((n) => shortTeamName(String(n || '').trim())).filter(Boolean);
   }
 
   function bkPick(items) {
