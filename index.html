@@ -254,7 +254,7 @@
       <!-- ⚠️ 버전 표시가 없으면 "새 기능이 아직 안 보이는데" 를 확인할 방법이 없다 —
            새로고침을 했는지, 배포가 안 끝난 건지, 진짜로 없는 건지를 가를 수 없다.
            TV 의 `TV b22` 배지와 같은 역할. sw.js 의 CACHE 와 **함께** 올릴 것. -->
-      <span class="build caps" id="psBuild">b41</span>
+      <span class="build caps" id="psBuild">b42</span>
       <div class="conn caps"><i id="connDot"></i><span id="connText">Connecting</span></div>
       <button class="tbtn caps" id="btnVoice" onclick="toggleVoice()"><i></i><span>Voice On</span></button>
       <button class="tbtn caps" id="btnMusic" onclick="toggleMusic()"><i></i><span>Music Off</span></button>
@@ -1411,7 +1411,7 @@
     //    오버레이가 지난 점수를 달고 방송에 돌아온다. 그 밖의 푸시는 노드에 있던 값을 그대로 싣는다.
     //    liveState() 엔 넣지 않는다 — 세 파일이 글자 단위로 맞춰 둔 판정 함수가 그 한 벌을 읽는다.
     if (show) nodeVisible = true;
-    set(sbRef, { ...liveState(), tvTheme, visible: nodeVisible, ...(tickerLines ? { ticker: tickerLines } : {}) });
+    set(sbRef, { ...liveState(), tvTheme, visible: nodeVisible, nameHints: hintPairsFor([S.a && S.a.name, S.b && S.b.name]), ...(tickerLines ? { ticker: tickerLines } : {}) });
     renderPreview();
     renderCP();
     try { lgMaybeBroadcastLive(); } catch (_) {}
@@ -1953,15 +1953,42 @@
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   }
   // 영어 이름은 이름(first name)만 — 'Morrison Moon & Woojung Jang' → 'Morrison & Woojung' (2026-12-10 · 사용자 "영어이름일경우 너무 기니 이름만 보이게. 모든곳에서").
-  // 한글이 섞인 이름·한 단어 이름은 그대로. ⚠️ 토너먼트 앱 shortTeamName 과 글자 대조(backend/__tests__/tournamentShortName.test.js).
+  // 한글 이름은 세 글자를 넘으면 이름만(8.65). ⚠️ 토너먼트 앱 shortTeamName 과 글자 대조(backend/__tests__/tournamentShortName.test.js).
   function shortPersonName(name) {
     const s = String(name == null ? "" : name).trim();
-    if (!s || /[가-힣]/.test(s) || !/[A-Za-z]/.test(s)) return s;
-    return s.split(/\s+/)[0] || s;
+    if (!s) return s;
+    // 한글 이름(8.65): 성+이름이 세 글자를 넘으면 이름만 — 띄어 썼으면 끝 낱말 · 붙여 썼으면 네 글자는 뒤 둘(남궁민수 → 민수) · 다섯 글자부터 뒤 셋(자이쩨바이리나 → 이리나)
+    const ko = /[가-힣]/.test(s);
+    if (ko && /[A-Za-z]/.test(s)) return s;
+    const parts = s.split(/\s+/);
+    if (ko) return parts.join("").length <= 3 ? s : SHORT_NAME_HINTS[s] || (parts.length > 1 ? parts[parts.length - 1] : s.length === 4 ? s.slice(2) : s.slice(-3));
+    if (!/[A-Za-z]/.test(s)) return s;
+    return parts[0] || s;
   }
   function shortTeamName(name) {
     const s = String(name == null ? "" : name);
     return s.split(/(\s*[&\/]\s*)/).map((part, i) => (i % 2 ? part : shortPersonName(part))).join("");
+  }
+  // 8.66 — 회원 계정의 이름(성 빼고)을 먼저 쓴다: 서버가 신청 줄에 playerGivenName·partnerGivenName 을 붙여 준다(utils/tournament/givenNames).
+  // 대회 데이터를 읽는 화면은 shortNameHintsOf 로 모아 addShortNameHints 에 넣고, 점수판(Firebase)엔 hintPairsFor 로 두 팀 몫만 싣는다.
+  var SHORT_NAME_HINTS = {};
+  function shortNameHintsOf(tournaments) {
+    const out = {};
+    const list = Array.isArray(tournaments) ? tournaments : [tournaments];
+    list.forEach((t) => ((t && t.registrations) || []).forEach((r) => {
+      if (!r) return;
+      [[r.playerName, r.playerGivenName], [r.partnerName, r.partnerGivenName]].forEach((p) => { const k = String(p[0] || "").trim(); const v = String(p[1] || "").trim(); if (k && v && k !== v) out[k] = v; });
+    }));
+    return out;
+  }
+  function addShortNameHints(hints) {
+    const pairs = Array.isArray(hints) ? hints : Object.keys(hints && typeof hints === "object" ? hints : {}).map((k) => [k, hints[k]]);
+    pairs.forEach((p) => { const k = String((p && p[0]) || "").trim(); const v = String((p && p[1]) || "").trim(); if (k && v) SHORT_NAME_HINTS[k] = v; });
+  }
+  function hintPairsFor(teamNames) {
+    const out = [];
+    (teamNames || []).forEach((n) => String(n || "").split(/\s*[&\/]\s*/).forEach((p) => { const k = p.trim(); if (k && SHORT_NAME_HINTS[k]) out.push([k, SHORT_NAME_HINTS[k]]); }));
+    return out;
   }
   function tdAllNames(t) {
     const out = [];
@@ -2286,7 +2313,9 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       const raw = json && json.data && json.data.data;
-      tdTournament = tdPick(raw ? JSON.parse(raw) : []);
+      const tdAll = raw ? JSON.parse(raw) : [];
+      addShortNameHints(shortNameHintsOf(tdAll));   // b42 — 회원 계정 이름(대회 앱 8.66)
+      tdTournament = tdPick(tdAll);
       tdMatches = tdTournament ? tdListMatches(tdTournament) : [];
       tdMsg = '오늘 진행중 대회 없음';
       tdRender();

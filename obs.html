@@ -335,15 +335,42 @@
    *    언젠가 갈라져서 '숫자는 타이브레이크인데 배너는 안 뜨는' 화면이 된다.
    */
   // 영어 이름은 이름(first name)만 — 'Morrison Moon & Woojung Jang' → 'Morrison & Woojung' (2026-12-10 · 사용자 "영어이름일경우 너무 기니 이름만 보이게. 모든곳에서").
-  // 한글이 섞인 이름·한 단어 이름은 그대로. ⚠️ 토너먼트 앱 shortTeamName 과 글자 대조(backend/__tests__/tournamentShortName.test.js).
+  // 한글 이름은 세 글자를 넘으면 이름만(8.65). ⚠️ 토너먼트 앱 shortTeamName 과 글자 대조(backend/__tests__/tournamentShortName.test.js).
   function shortPersonName(name) {
     const s = String(name == null ? "" : name).trim();
-    if (!s || /[가-힣]/.test(s) || !/[A-Za-z]/.test(s)) return s;
-    return s.split(/\s+/)[0] || s;
+    if (!s) return s;
+    // 한글 이름(8.65): 성+이름이 세 글자를 넘으면 이름만 — 띄어 썼으면 끝 낱말 · 붙여 썼으면 네 글자는 뒤 둘(남궁민수 → 민수) · 다섯 글자부터 뒤 셋(자이쩨바이리나 → 이리나)
+    const ko = /[가-힣]/.test(s);
+    if (ko && /[A-Za-z]/.test(s)) return s;
+    const parts = s.split(/\s+/);
+    if (ko) return parts.join("").length <= 3 ? s : SHORT_NAME_HINTS[s] || (parts.length > 1 ? parts[parts.length - 1] : s.length === 4 ? s.slice(2) : s.slice(-3));
+    if (!/[A-Za-z]/.test(s)) return s;
+    return parts[0] || s;
   }
   function shortTeamName(name) {
     const s = String(name == null ? "" : name);
     return s.split(/(\s*[&\/]\s*)/).map((part, i) => (i % 2 ? part : shortPersonName(part))).join("");
+  }
+  // 8.66 — 회원 계정의 이름(성 빼고)을 먼저 쓴다: 서버가 신청 줄에 playerGivenName·partnerGivenName 을 붙여 준다(utils/tournament/givenNames).
+  // 대회 데이터를 읽는 화면은 shortNameHintsOf 로 모아 addShortNameHints 에 넣고, 점수판(Firebase)엔 hintPairsFor 로 두 팀 몫만 싣는다.
+  var SHORT_NAME_HINTS = {};
+  function shortNameHintsOf(tournaments) {
+    const out = {};
+    const list = Array.isArray(tournaments) ? tournaments : [tournaments];
+    list.forEach((t) => ((t && t.registrations) || []).forEach((r) => {
+      if (!r) return;
+      [[r.playerName, r.playerGivenName], [r.partnerName, r.partnerGivenName]].forEach((p) => { const k = String(p[0] || "").trim(); const v = String(p[1] || "").trim(); if (k && v && k !== v) out[k] = v; });
+    }));
+    return out;
+  }
+  function addShortNameHints(hints) {
+    const pairs = Array.isArray(hints) ? hints : Object.keys(hints && typeof hints === "object" ? hints : {}).map((k) => [k, hints[k]]);
+    pairs.forEach((p) => { const k = String((p && p[0]) || "").trim(); const v = String((p && p[1]) || "").trim(); if (k && v) SHORT_NAME_HINTS[k] = v; });
+  }
+  function hintPairsFor(teamNames) {
+    const out = [];
+    (teamNames || []).forEach((n) => String(n || "").split(/\s*[&\/]\s*/).forEach((p) => { const k = p.trim(); if (k && SHORT_NAME_HINTS[k]) out.push([k, SHORT_NAME_HINTS[k]]); }));
+    return out;
   }
   function gameTargetOf(S) {
     const n = S?.gameTarget | 0;
@@ -412,6 +439,7 @@
   }
 
   function render(S) {
+    addShortNameHints(S.nameHints || []);   // 8.66 — 두 팀 선수의 계정 이름(대회 앱·PS Control 이 싣는다)
     document.getElementById('sbTitle').textContent  = S.title  || '';
     document.getElementById('sbNameA').textContent  = shortTeamName(S.a.name || '');
     document.getElementById('sbNameB').textContent  = shortTeamName(S.b.name || '');
