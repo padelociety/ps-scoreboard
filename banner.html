@@ -8,7 +8,7 @@
   /* 라이브 위 띠(2026-11-13) — OBS 브라우저 소스 **1920 x 48** · 방송 화면 맨 위.
      사용자 "화면 위쪽에 얇은 배너 만들자. PS 9th Open 에 대한거" → "배너는 원래 이렇게 했었어"(8th Open: 흰 바탕 + 필기체 로고 반복)
      → "띠 바탕색을 초록색으로" → "더 좋은 아이디어 없어? 움직여도 돼 ticker처럼".
-     기본(티커): 왼쪽 고정 칸 = 필기체 로고 + '9th Open'(크림 · 진한 초록) · 오른쪽 = 소식이 오른쪽에서 왼쪽으로 흐른다(TICKER · 끊김 없이 돈다).
+     기본(티커): 왼쪽 고정 칸 = 필기체 로고 + 대회 이름(지금 'Finals 2026' · 예전 '9th Open')(크림 · 진한 초록) · 오른쪽 = 소식이 오른쪽에서 왼쪽으로 흐른다(TICKER · 끊김 없이 돈다).
      색 = 공개 사이트 로고의 초록 #104734 · 크림 #F3DAB2(brand/logo-green.png · logo-cream.png). 소식 사이 점은 금색.
      ⚠️ prefers-reduced-motion 을 따르지 않는다(ads.html 과 같은 이유 — 방송 PC 설정이 방송 화면을 바꾸면 안 된다).
      소식은 **방송 중에 폰으로 바꾼다** — banner-edit.html 이 Firebase scoreboard.ticker 에 적고 여기서 곧바로 다시 그린다(비우면 아래 TICKER).
@@ -16,7 +16,7 @@
      소식 한 벌이 오른쪽 끝에서 들어와 마지막 소식이 왼쪽으로 빠질 때까지 한 번 흐르고(기본 빠르기로 약 80초) 그 사이엔 로고 칸 + 빈 초록 띠
      (처음엔 5초 뒤 · ?every=600 초 · ?first=5 · ?always=1 = 소식이 쉬지 않고 돈다) · 폰에서 소식을 바꾸면 그 자리에서 한 번 지나간다.
      소식 안 표시: **굵게** = 흰 글자 · [[PS10]] = 금색 칩(할인 코드처럼 받아 적을 글자).
-     주소: ?clock=0(오른쪽 현재 시각 끄기) · ?speed=70(초당 px) · ?text=9th%20Open · ?lines=첫%20소식|둘째%20소식 · ?style=repeat(예전 반복 띠 · ?theme=white 면 흰 바탕) · ?n=5 */
+     주소: ?clock=0(오른쪽 현재 시각 끄기) · ?speed=70(초당 px) · ?text=Finals%202026 · ?lines=첫%20소식|둘째%20소식 · ?style=repeat(예전 반복 띠 · ?theme=white 면 흰 바탕) · ?n=5 */
   @font-face{font-family:'IBM Plex Sans KR';font-style:normal;font-weight:600;font-display:swap;src:url('fonts/IBMPlexSansKR-SemiBold.woff2') format('woff2')}
   @font-face{font-family:'IBM Plex Sans KR';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/IBMPlexSansKR-Bold.woff2') format('woff2')}
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -75,11 +75,12 @@
 <body>
 <div class="bar" id="bar"></div>
 <script type="module">
-  // 기본 소식은 여기 한 곳. 사실만 — 기간·장소는 대회 데이터(공개 사이트 PS 9th Open), 센터 줄은 ads.html ADS 와 같은 말. **굵게** 는 흰 글자.
+  // 기본 소식은 여기 한 곳. 사실만 — 기간·장소는 대회 데이터(서버 대회 'The PS Finals 2026' · 12.12–12.20 · PSA 센터), 센터 줄은 ads.html ADS 와 같은 말. **굵게** 는 금색 글자.
+  // 2026-12-11 사용자 "PS Finals 2026 으로 바꿔주고" — 예전 9th Open 줄을 바꿨다.
   const TICKER = [
-    '**PS 9th Open** · 11.13 – 11.22 · 빠델소사이어티',
+    '**The PS Finals 2026** · 12.12 – 12.20 · 빠델소사이어티 아카데미 (김포 통진)',
     '대진표 · 실시간 결과는 **Playus 앱** › 대회에서',
-    '빠델소사이어티 2호점 **빠델소사이어티 아카데미** · 김포 통진 · 실내 코트 2면 · 2026년 12월 오픈 예정',
+    '빠델소사이어티 2호점 **빠델소사이어티 아카데미** · 김포 통진 · 실내 코트 2면',
     '빠델소사이어티 3호점 **빠델소사이어티 대전** · 대전 와동 · 실내 코트 1면 · 2027년 1월 오픈 예정',
     '**파피용** · NOX 10% 할인 · papiyong.com · 할인 코드 [[PS10]]',   // 대회 PWA live.html ADS 와 같은 말
   ];
@@ -96,7 +97,7 @@
   };
 
   const q = new URLSearchParams(location.search);
-  const text = q.get('text') || '9th Open';
+  const text = q.get('text') || 'Finals 2026';
   const urlLines = q.get('lines') ? q.get('lines').split('|').map((s) => s.trim()).filter(Boolean) : null;
   let lines = urlLines || TICKER;
   const speed = Math.min(300, Math.max(20, Number(q.get('speed')) || 70));   // 초당 px
