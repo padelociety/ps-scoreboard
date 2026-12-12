@@ -636,6 +636,26 @@
   .bk-third { margin-top: 26px; }
   .bk-third .bk-round-label { padding-bottom: 8px; opacity: 0.7; }
   .bk-match.done { border-color: rgba(var(--gold-rgb),0.34); }
+  .bk-match.bye { opacity: 0.5; border-style: dashed; }   /* b41 부전승 칸 — 흐리게(점수·시각 없음) */
+  /* b42 대진표 줄이기 단계(bkFitBracket) */
+  .bk-cols[data-fit="1"] { gap: 18px; }
+  .bk-cols[data-fit="1"] .bk-col { min-width: 180px; }
+  .bk-cols[data-fit="1"] .bk-col-inner { gap: 8px; }
+  .bk-cols[data-fit="1"] .bk-team { padding: 6px 11px; font-size: 17px; }
+  .bk-cols[data-fit="1"] .bk-time { padding: 3px 11px 0; font-size: 11px; }
+  .bk-cols[data-fit="2"] { gap: 12px; }
+  .bk-cols[data-fit="2"] .bk-col { min-width: 150px; gap: 6px; }
+  .bk-cols[data-fit="2"] .bk-col-inner { gap: 5px; }
+  .bk-cols[data-fit="2"] .bk-team { padding: 4px 9px; font-size: 15px; gap: 6px; }
+  .bk-cols[data-fit="2"] .bk-seed { width: 18px; height: 18px; font-size: 10px; }
+  .bk-cols[data-fit="2"] .bk-time { padding: 2px 9px 0; font-size: 10px; }
+  .bk-cols[data-fit="3"] { gap: 8px; }
+  .bk-cols[data-fit="3"] .bk-col { min-width: 124px; gap: 4px; }
+  .bk-cols[data-fit="3"] .bk-col-inner { gap: 3px; }
+  .bk-cols[data-fit="3"] .bk-team { padding: 2px 7px; font-size: 13px; gap: 5px; }
+  .bk-cols[data-fit="3"] .bk-seed { width: 16px; height: 16px; font-size: 9px; }
+  .bk-cols[data-fit="3"] .bk-time { padding: 1px 7px 0; font-size: 9px; }
+  .bk-cols[data-fit="3"] .bk-round-label { padding-bottom: 2px; }
   .bk-match.live {
     border-color: rgba(var(--live-rgb),0.85);
     animation: liveGlow 1.4s ease-in-out infinite alternate;
@@ -644,9 +664,10 @@
     0%   { box-shadow: 0 0 0 1px rgba(var(--live-rgb),0.4), 0 0 8px rgba(var(--live-rgb),0.3); }
     100% { box-shadow: 0 0 0 1px rgba(var(--live-rgb),0.7), 0 0 24px rgba(var(--live-rgb),0.7); }
   }
+  /* b43: LIVE 배지는 카드 위 머리 줄(시각 줄 자리)에 — 예전엔 카드 위에 얹혀(absolute) 줄인 대진표에서 첫 팀 이름을 덮었다 */
   .bk-livebadge {
-    position: absolute;
-    top: -10px; left: 10px; z-index: 3;
+    position: static; width: max-content;
+    margin: 5px 10px 0; z-index: 3;
     background: var(--terra); color: #fff;
     font-size: clamp(9px, 0.72vw, 12px); font-weight: 800; letter-spacing: 2px;
     padding: 2px 7px; border-radius: 4px;
@@ -1252,11 +1273,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b40--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b40 · 자동갱신</div>
+<!--TVBUILD:b44--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b44 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b40"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b44"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -2271,9 +2292,11 @@
   function bkMatchHTML(t, m) {
     const proj = !!m.projected;   // 예상 대진(점수 없음)
     const done = !proj && !!m.completed;
-    const live = !proj && !!m.live && !done;
-    const hs = (m.homeScore ?? m.team1Score);
-    const as = (m.awayScore ?? m.team2Score);
+    // b43(2026-12-12 · 사용자 "라이브 표시는 하나만 나오고"): 본선도 이 코트·옆 코트 점수판(bkLiveEntryOf)과 팀 이름이 맞으면 LIVE + 지금 게임 점수
+    const le = !proj && !done ? bkLiveEntryOf(t, m) : null;
+    const live = !proj && !done && (!!m.live || !!le);
+    const hs = le ? (le.flip ? le.gb : le.ga) : (m.homeScore ?? m.team1Score);
+    const as = le ? (le.flip ? le.ga : le.gb) : (m.awayScore ?? m.team2Score);
     const hWin = done && hs > as, aWin = done && as > hs;
     const hId = m.home != null ? m.home : (m.team1 && m.team1[0]);
     const aId = m.away != null ? m.away : (m.team2 && m.team2[0]);
@@ -2287,11 +2310,13 @@
     const aName = byeA ? '부전승'
       : m.away != null ? bkNameOf(t, m.away)
       : (m.team2 || []).map((id) => bkNameOf(t, id)).join(' · ') || 'TBD';
-    const sc = (v) => (proj || v == null ? '' : v);
+    // b41(2026-12-12 · 16강 목업): 부전승 칸은 점수(1:0)·시각을 안 그리고 흐리게 — 16강 8칸 중 6칸이 부전승이라 진짜 경기 둘이 묻혔다
+    const bye = byeH || byeA;
+    const sc = (v) => (proj || bye || v == null ? '' : v);
     const seedTag = (id) => { const s = bkSeedOf(t, id); return s ? `<span class="bk-seed">${tvEsc(s)}</span>` : ''; };
-    const cls = 'bk-match' + (live ? ' live' : done ? ' done' : '');
+    const cls = 'bk-match' + (live ? ' live' : done ? ' done' : '') + (bye ? ' bye' : '');
     const head = (live ? `<div class="bk-livebadge"><i></i>LIVE</div>`
-      : (m.matchTime ? `<div class="bk-time">${tvEsc(m.matchTime)}</div>` : ''))
+      : ((m.matchTime || m.court) && !bye ? `<div class="bk-time">${tvEsc([m.matchTime, m.court].filter(Boolean).join(' · '))}</div>` : ''))   // b42 — 시각 · 코트
       + (m.playNo ? `<div class="bk-no">${m.playNo}경기</div>` : '');
     return `<div class="${cls}" data-done="${done ? 1 : 0}">
       ${head}
@@ -2323,8 +2348,24 @@
 
   // 라운드 연결선(엘보) — 레이아웃 후 각 경기 위치를 실측해 그림.
   let bkConnRaf = 0, bkConnResizeBound = false;
+  // b42(2026-12-12 · 사용자 "16강 밑에가 다 잘리네"): 대진표가 칸을 넘치면 한 단계씩 줄인다(data-fit 0→3 · 칸 폭·글자·간격) —
+  // 16강 8칸 + 결승까지 다섯 칼럼은 1920×1080 에서도 빠듯하고, TV 배율이 100% 가 아니면 아래·오른쪽이 잘렸다.
+  function bkFitBracket() {
+    const cols = document.getElementById('bkCols');
+    if (!cols) return;
+    for (let lvl = 0; lvl <= 3; lvl++) {
+      cols.dataset.fit = String(lvl);
+      if (cols.scrollHeight <= cols.clientHeight + 1 && cols.scrollWidth <= cols.clientWidth + 1) break;
+    }
+    // b43(사용자 "이름도 잘리고"): 칸에 안 들어가는 이름은 그 이름만 글자를 줄인다(11px 까지 — 그래도 길면 말줄임)
+    cols.querySelectorAll('.bk-team .nm').forEach((el) => {
+      el.style.fontSize = '';
+      let fs = parseFloat(getComputedStyle(el).fontSize) || 16;
+      while (el.scrollWidth > el.clientWidth + 1 && fs > 11) { fs -= 1; el.style.fontSize = fs + 'px'; }
+    });
+  }
   function bkQueueConnectors() {
-    if (!bkConnResizeBound) { window.addEventListener('resize', bkQueueConnectors); bkConnResizeBound = true; }
+    if (!bkConnResizeBound) { window.addEventListener('resize', () => { bkFitBracket(); bkQueueConnectors(); }); bkConnResizeBound = true; }
     cancelAnimationFrame(bkConnRaf);
     bkConnRaf = requestAnimationFrame(() => requestAnimationFrame(bkDrawConnectors));
     setTimeout(bkDrawConnectors, 450); // 폰트 로드 후 재보정
@@ -2569,13 +2610,41 @@
       if (bkTitle) bkTitle.textContent = 'KNOCKOUT';
       // 빈 라운드로 뼈대를 세우고 → 이긴 팀을 다음 칸에 미리 올린다
       const full = bkAdvanceWinners(bkPadRounds(kb.rounds));
+      // b44(2026-12-12 · 사용자 "코트 숫자 저절로 미리미리 … 위쪽이 코트 1번, 밑에 브래킷이 코트 2번 … 세미파이널부터는 아직 모르겠으니"):
+      // 코트 두 면 대회면 아직 안 만든 라운드(빈 칸)·코트가 비어 있는 경기에도 대회 앱 규칙(koRuleCourt)대로 코트를 미리 단다 —
+      // 위쪽 절반 = 대회 코트 칸 첫째 · 아래쪽 = 둘째 · 4강(2경기)은 비워 둔다 · 결승 = 첫째. 저장된 코트가 있으면 그대로.
+      if (t.courtSplit) {
+        const cn = String(t.courts || '').split(',').map((x) => x.trim()).filter(Boolean);
+        const c1 = cn[0] || '코트 1', c2 = cn[1] || '코트 2';
+        full.forEach((rd) => rd.forEach((m, mi) => {
+          if (!m || m.court) return;
+          const len = rd.length;
+          const want = len === 1 ? c1 : len === 2 ? '' : (mi < len / 2 ? c1 : c2);
+          if (want) m.court = want;
+        }));
+      }
       // 8강(4경기 · 조 1위 정보가 있는 본선)이면 진행 순서 번호를 단다
       // b31 — 10팀 '본선 16강부터'(kb.playIn)면 8강은 full[1]. 그때는 16강 칸과 선으로 이어져 있어 짝 안 정렬을 하지 않는다(칩만).
       const qi = kb.playIn ? 1 : 0;
       if (kb.groupWinners && full[qi] && full[qi].length === 4) {
+        // b41: 아직 안 만든 8강(16강 뒤 채워 넣은 빈 칸)엔 id 가 없어 진행 순서 칩 넷이 한 칸에 겹쳐 '4경기' 하나만 보였다 — 자리 id 를 붙인다
+        full[qi].forEach((m, i) => { if (m && m.id == null) m.id = '__qf' + i; });
         knockoutPlayOrder({ rounds: [full[qi]], groupWinners: kb.groupWinners, a1Order: kb.a1Order }).forEach((id, k) => {
           const m = full[qi].find((x) => x.id === id); if (m) m.playNo = k + 1;
         });
+        // b44(사용자 "8강은 2, 3등 팀부터 먼저 · A3, B2가 다음 경기"): 16강부터(playIn) 대회는 2·3위 경기 둘이 먼저(1·2경기) · 조 1위 경기 둘이 다음(3·4경기 — A조 1위 먼저)
+        if (kb.playIn && kb.groupWinners) {
+          const has = (m, id) => !!id && m && (m.home === id || m.away === id);
+          const a1 = full[qi].find((m) => has(m, kb.groupWinners.A)) || full[qi][0];
+          const b1 = full[qi].find((m) => has(m, kb.groupWinners.B)) || full[qi][2];
+          const mids = full[qi].filter((m) => m !== a1 && m !== b1);
+          [...mids, a1, b1].forEach((m, k) => { if (m) m.playNo = k + 1; });
+        }
+        // 경기 시간 설정으로 8강 넷의 시각이 다 정해졌으면 칩은 그 시각 순서(같은 시각은 위 칸 먼저)
+        if (full[qi].every((m) => m && m.matchTime)) {
+          full[qi].map((m, i) => ({ m, i })).sort((x, y) => x.m.matchTime.localeCompare(y.m.matchTime) || x.i - y.i)
+            .forEach((e, k) => { e.m.playNo = k + 1; });
+        }
         // 화면 위→아래로 1,2,3,4 가 읽히게(사용자 "트리가 1,2,4,3 인데 1,2,3,4 로") — 4강 짝(0·1번 / 2·3번)은 그대로 두고 **짝 안에서만** 진행 순서로 정렬한다.
         // 연결선은 칸 위치(2k·2k+1 → k)로 이으므로 짝이 같으면 선이 안 꼬이고, 4강 대진(누가 누구와)도 안 바뀐다. 진행 순서 번호는 칩으로 그대로 보인다.
         // 위 칸 '이긴 팀' 미리 올리기(bkAdvanceWinners)는 이미 끝났으니 홈/원정 자리도 그대로다.
@@ -2589,6 +2658,7 @@
       // 우승자는 '진짜' 결승 결과로만 판단한다 — 채워 넣은 빈 칸으로 우승이 정해지면 안 된다
       html += bkChampHTML(t, kb);
       cols.innerHTML = '<svg class="bk-conns"></svg>' + html;
+      bkFitBracket();
       bkQueueConnectors();
       return true;
     }
