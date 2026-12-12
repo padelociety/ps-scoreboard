@@ -243,7 +243,7 @@
   /* ═══════ ≤560: 폰 — 팀 A | 팀 B 나란히, 아래 레일 (b44 · 2026-12-12 사용자 "조종하기 힘들어") ═══════
      세로로 팀 A → 레일 → 팀 B 를 쌓으면 팀 B 버튼까지 스크롤해야 했다. 폰에선 두 팀을 나란히 놓고
      b45(사용자 "아직도 길어"): 점수판·버튼·레일까지 한 화면(약 640px)에 들어가게 줄인다. TV 미러는 숨긴다. */
-  @media (max-width:560px){
+  @media (max-width:560px), (max-width:900px) and (orientation:portrait){
     .top{height:auto;padding:6px 10px;row-gap:4px;gap:8px;flex-wrap:wrap}
     .top-title{font-size:13px}
     .top-right{gap:6px;margin-left:0;width:100%}
@@ -285,7 +285,34 @@
     .t-btn-game .caps,.t-btn-pt .caps{font-size:9px}
     .t-serve,.t-serve .btn{height:36px}
     .t-serve .btn .caps{font-size:10px}
+  }  /* b46(2026-12-12 · 사용자 태블릿 사진 "왜 계속 안바뀌는거야?"): 세로 태블릿(561~900px)도 두 팀 나란히 — 폭이 넓으니 글자·버튼은 키운다 */
+  @media (min-width:561px) and (max-width:900px) and (orientation:portrait){
+    .top-title{font-size:17px}
+    .tbtn{height:40px;padding:0 14px;font-size:12px}
+    .body{gap:10px 14px;padding:10px 14px}
+    .t-name b{font-size:22px}
+    .t-game{height:56px}
+    .t-game .n{font-size:48px}
+    .chip{height:30px}
+    .chip .cl b{font-size:18px}
+    .t-point{height:96px}
+    .t-point .lbl{font-size:12px}
+    .t-point .n{font-size:96px}
+    .t-btn-pt{grid-template-rows:200px 64px;gap:8px}
+    .t-btn-pt .sym{font-size:64px}
+    .t-btn-pt .btn.line .sym{font-size:30px}
+    .t-btn-game{height:64px}
+    .t-btn-game .btn{height:64px}
+    .t-btn-game .sym{font-size:26px}
+    .t-btn-game .caps,.t-btn-pt .caps{font-size:13px}
+    .t-serve,.t-serve .btn{height:56px}
+    .t-serve .btn .caps{font-size:13px}
+    .r-undo,.r-save,.r-repeat,.r-crit,.r-toggles .btn{height:72px}
+    .rail .caps{font-size:11px;letter-spacing:2px}
+    .rail .st{font-size:10px}
+    .r-undo .sym,.r-repeat .sym{font-size:22px}
   }
+
 </style>
 </head>
 <body>
@@ -300,7 +327,7 @@
       <!-- ⚠️ 버전 표시가 없으면 "새 기능이 아직 안 보이는데" 를 확인할 방법이 없다 —
            새로고침을 했는지, 배포가 안 끝난 건지, 진짜로 없는 건지를 가를 수 없다.
            TV 의 `TV b22` 배지와 같은 역할. sw.js 의 CACHE 와 **함께** 올릴 것. -->
-      <span class="build caps" id="psBuild">b45</span>
+      <span class="build caps" id="psBuild">b46</span>
       <div class="conn caps"><i id="connDot"></i><span id="connText">Connecting</span></div>
       <button class="tbtn caps" id="btnVoice" onclick="toggleVoice()"><i></i><span>Voice On</span></button>
       <button class="tbtn caps" id="btnMusic" onclick="toggleMusic()"><i></i><span>Music Off</span></button>
