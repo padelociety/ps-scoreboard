@@ -1109,6 +1109,13 @@
   body.view-all .bk-groups { flex-direction: column; height: 100%; gap: 6px; }
   body.view-all .bk-group  { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
   body.view-all .bk-group-name { font-size: 17px; letter-spacing: 3px; padding-bottom: 2px; }
+  /* b35(2026-12-12 · 사용자 "조별순위 깨진다"): 조가 둘이면 700px 왼쪽 칸에 표 두 개가 위아래로 앉는다 — 행이 24px 글자로는
+     안 들어가 아래 조가 위 조 위에 겹쳐 찍혔다. 조마다 자기 칸 밖으로 못 나가게 자르고 글자·행을 줄인다. */
+  body.view-all .bk-groups.multi .bk-group { overflow: hidden; }
+  body.view-all .bk-groups.multi .bk-table { height: auto; }
+  body.view-all .bk-groups.multi .bk-table th { height: 22px; font-size: 11px; }
+  body.view-all .bk-groups.multi .bk-table td { font-size: 17px; padding: 0 8px; line-height: 1.25; }
+  body.view-all .bk-groups.multi .bk-table td.nm { font-size: 18px; }
   /* 진출선 — 이 줄 아래로는 녹아웃에 못 간다(각 조 상위 4팀) */
   .bk-table tr.cut td { border-bottom: 2px dashed rgba(var(--gold-rgb),0.55); }
   /* 시드 뱃지에 'A1' 처럼 조 문자가 들어가므로 폭을 내용에 맞춘다 */
@@ -1227,11 +1234,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b34--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b34 · 자동갱신</div>
+<!--TVBUILD:b35--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b35 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b34"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b35"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -2178,7 +2185,7 @@
     const multi = gs.length > 1;
     bkStandingsLabel = multi ? '조별 순위' : '순위';
     document.getElementById('bkSub').textContent = multi ? '조별 순위 · 각 조 상위 4팀 진출' : '순위';
-    box.innerHTML = `<div class="bk-groups">${gs.map((g) => `
+    box.innerHTML = `<div class="bk-groups${multi ? ' multi' : ''}">${gs.map((g) => `
       <div class="bk-group">
         ${multi ? `<div class="bk-group-name">${tvEsc((g.name || '').length <= 2 ? g.name + '조' : g.name)}</div>` : ''}
         ${bkStandingsTable(g.rows, { cut: 4 })}
