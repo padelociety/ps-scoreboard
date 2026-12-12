@@ -1234,11 +1234,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b35--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b35 · 자동갱신</div>
+<!--TVBUILD:b36--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b36 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b35"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b36"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -2180,11 +2180,17 @@
     // 그 외는 조별로 따로. 8·10팀은 A1-B4, A3-B2, B1-A4, B3-A2 로 붙으므로
     // 두 조를 섞은 통합 순위는 대진과 아무 상관이 없다.
     // ⚠️ 예전엔 7팀 전용 통합 순위를 모든 대회에 그려서 A·B조가 한 표에 섞여 나왔다.
-    const gs = bkGroupStandings(t).filter((g) => g.rows.length);
+    let gs = bkGroupStandings(t).filter((g) => g.rows.length);
     if (!gs.length) { box.innerHTML = ''; return; }
+    // b36(2026-12-12 · 사용자 "PSA1에는 A조만, 그래야 다 보일듯"): 코트 두 면 대회(courtSplit)에서 이 TV 가 코트를 골랐으면
+    // 그 코트의 조 하나만 — 조 A = 대회 코트 칸의 첫째 · 조 B = 둘째(대회 앱 courtPlanFill 과 같은 짝). 코트를 안 고른 TV 는 예전처럼 전부.
+    const tvCourtIdx = (t.courtSplit && Array.isArray(t.courtIds)) ? t.courtIds.indexOf(sbCourtKey()) : -1;
+    const onlyGroup = gs.length > 1 && tvCourtIdx >= 0 && tvCourtIdx < gs.length ? gs[tvCourtIdx] : null;
+    if (onlyGroup) gs = [onlyGroup];
     const multi = gs.length > 1;
-    bkStandingsLabel = multi ? '조별 순위' : '순위';
-    document.getElementById('bkSub').textContent = multi ? '조별 순위 · 각 조 상위 4팀 진출' : '순위';
+    const oneName = onlyGroup ? ((onlyGroup.name || '').length <= 2 ? onlyGroup.name + '조' : onlyGroup.name) : '';
+    bkStandingsLabel = multi ? '조별 순위' : (oneName ? oneName + ' 순위' : '순위');
+    document.getElementById('bkSub').textContent = multi ? '조별 순위 · 각 조 상위 4팀 진출' : (oneName ? oneName + ' 순위 · 상위 4팀 진출' : '순위');
     box.innerHTML = `<div class="bk-groups${multi ? ' multi' : ''}">${gs.map((g) => `
       <div class="bk-group">
         ${multi ? `<div class="bk-group-name">${tvEsc((g.name || '').length <= 2 ? g.name + '조' : g.name)}</div>` : ''}
