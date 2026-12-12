@@ -1246,11 +1246,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b37--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b37 · 자동갱신</div>
+<!--TVBUILD:b39--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b39 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b37"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b39"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -1702,6 +1702,33 @@
   // 지금 코트에서 뛰는 팀 — RTDB 점수판의 팀명·현재 게임스코어.
   // 조별 경기엔 live 플래그가 없어서, 이름이 일치하는 경기를 LIVE 로 물린다.
   let bkLiveA = '', bkLiveB = '', bkLiveGA = 0, bkLiveGB = 0;
+  // b39: 코트 두 면 대회(courtSplit)의 다른 코트 점수판 — 코트 id → { A, B, GA, GB }(조별 스테이지 LIVE·게임 점수만 · 이 TV 점수판엔 안 그린다)
+  const bkOtherLive = {};
+  const bkOtherRefs = {};
+  function bkWatchOtherCourts(t) {
+    const mine = sbCourtKey();
+    const ids = (t && t.courtSplit && Array.isArray(t.courtIds))
+      ? t.courtIds.filter((id) => /^[a-f0-9]{24}$/.test(String(id || '')) && id !== mine) : [];
+    Object.keys(bkOtherRefs).forEach((id) => {
+      if (ids.includes(id)) return;
+      try { bkOtherRefs[id].off(); } catch (_) {}
+      delete bkOtherRefs[id]; delete bkOtherLive[id];
+    });
+    ids.forEach((id) => {
+      if (bkOtherRefs[id]) return;
+      const r = db.ref(sbPathOf(id));
+      bkOtherRefs[id] = r;
+      r.on('value', (snap) => {
+        const S = snap.val() || {};
+        addShortNameHints(S.nameHints || []);
+        bkOtherLive[id] = {
+          A: shortTeamName(((S.a && S.a.name) || '').trim()), B: shortTeamName(((S.b && S.b.name) || '').trim()),
+          GA: (S.a && S.a.game) || 0, GB: (S.b && S.b.game) || 0,
+        };
+        if (bkTournament) bkApply();
+      });
+    });
+  }
 
   const bkPanel = document.getElementById('bracketPanel');
 
@@ -2199,11 +2226,12 @@
     // (b36 의 '이 코트의 조 하나만' 은 되돌렸다.)
     document.body.classList.toggle('bk-multi', multi);
     bkStandingsLabel = multi ? '조별 순위' : '순위';
-    document.getElementById('bkSub').textContent = multi ? '조별 순위 · 각 조 상위 4팀 진출' : '순위';
+    // b38(2026-12-12 · 사용자 "다 올라가는 거잖아. 이 점선이 없어야"): 본선 16강부터(playIn16)면 조 5팀이 다 본선(4·5위는 16강 플레이인) — 진출선·'상위 4팀' 문구를 뺀다.
+    document.getElementById('bkSub').textContent = multi ? (t.playIn16 ? '조별 순위 · 전원 본선 (4·5위 16강)' : '조별 순위 · 각 조 상위 4팀 진출') : '순위';
     box.innerHTML = `<div class="bk-groups${multi ? ' multi' : ''}">${gs.map((g) => `
       <div class="bk-group">
         ${multi ? `<div class="bk-group-name">${tvEsc((g.name || '').length <= 2 ? g.name + '조' : g.name)}</div>` : ''}
-        ${bkStandingsTable(g.rows, { cut: 4 })}
+        ${bkStandingsTable(g.rows, { cut: t.playIn16 ? 0 : 4 })}
       </div>`).join('')}</div>`;
   }
 
@@ -2414,20 +2442,29 @@
     return (arr || []).map((x) => bkNameOf(t, x)).join(' · ') || 'TBD';
   }
 
-  function bkIsLiveMatch(t, m) {
-    if (m.completed || !bkLiveA || !bkLiveB) return false;
+  // b39(2026-12-12 · 사용자 "진행중도 서로 실시간으로 보여줘"): 이 TV 코트 점수판 + 코트 두 면 대회의 **다른 코트 점수판**(bkOtherLive)
+  // 중 팀 이름이 맞는 쪽을 LIVE 로 본다 — 예전엔 이 코트 경기만 LIVE 라 옆 코트 경기는 NEXT·'대기' 로 보였다.
+  function bkLiveEntryOf(t, m) {
+    if (m.completed) return null;
     const h = bkPairName(t, m, 'h').trim(), a = bkPairName(t, m, 'a').trim();
-    return (h === bkLiveA && a === bkLiveB) || (h === bkLiveB && a === bkLiveA);
+    const all = [{ A: bkLiveA, B: bkLiveB, GA: bkLiveGA, GB: bkLiveGB }].concat(Object.values(bkOtherLive));
+    for (const e of all) {
+      if (!e.A || !e.B) continue;
+      if (h === e.A && a === e.B) return { ga: e.GA, gb: e.GB, flip: false };
+      if (h === e.B && a === e.A) return { ga: e.GA, gb: e.GB, flip: true };
+    }
+    return null;
   }
+  function bkIsLiveMatch(t, m) { return !!bkLiveEntryOf(t, m); }
 
   function bkGroupRowHTML(t, m, no, isNext) {
-    const live = bkIsLiveMatch(t, m);
+    const le = bkLiveEntryOf(t, m);
+    const live = !!le;
     const done = !!m.completed;
     const hName = bkPairName(t, m, 'h'), aName = bkPairName(t, m, 'a');
-    // LIVE 경기 점수는 저장값이 아직 없으니 RTDB 현재 게임스코어를 쓴다(홈/원정 순서 맞춰서).
-    const flip = live && hName.trim() === bkLiveB;
-    const hs = live ? (flip ? bkLiveGB : bkLiveGA) : (m.homeScore != null ? m.homeScore : m.team1Score);
-    const as = live ? (flip ? bkLiveGA : bkLiveGB) : (m.awayScore != null ? m.awayScore : m.team2Score);
+    // LIVE 경기 점수는 저장값이 아직 없으니 RTDB 현재 게임스코어를 쓴다(홈/원정 순서 맞춰서 · 그 경기를 비추는 코트의 점수판).
+    const hs = live ? (le.flip ? le.gb : le.ga) : (m.homeScore != null ? m.homeScore : m.team1Score);
+    const as = live ? (le.flip ? le.ga : le.gb) : (m.awayScore != null ? m.awayScore : m.team2Score);
     const hW = done && hs > as, aW = done && as > hs;
     const cls = done ? 'done' : live ? 'live' : 'soon';
     const badge = live ? '<span class="gs-livebadge"><span class="dot"></span>LIVE</span>'
@@ -2685,6 +2722,7 @@
         addShortNameHints(shortNameHintsOf(items));   // b34 — 회원 계정 이름(대회 앱 8.66)
         const picked = bkPick(items);
         bkTournament = picked;
+        bkWatchOtherCourts(picked);   // b39 — 옆 코트 경기도 조별 스테이지에 LIVE 로
         if (picked) bkRender(picked);
         bkApply();
       }
