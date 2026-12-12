@@ -240,6 +240,46 @@
     .td-done{order:2}
     .sel{flex-basis:100%}
   }
+  /* ═══════ ≤560: 폰 — 팀 A | 팀 B 나란히, 아래 레일 (b44 · 2026-12-12 사용자 "조종하기 힘들어") ═══════
+     세로로 팀 A → 레일 → 팀 B 를 쌓으면 팀 B 버튼까지 스크롤해야 했다. 폰에선 한 화면에 두 팀 [+POINT] 가 다 보이게 나란히 놓는다.
+     TV 미러는 숨긴다(위 점수 숫자가 같은 값). */
+  @media (max-width:560px){
+    .top{padding:8px 10px;row-gap:6px;gap:8px}
+    .top-title{font-size:14px}
+    .top-right{gap:6px}
+    .tbtn{height:34px;padding:0 9px;font-size:10px}
+    .tv{display:none}
+    .body{grid-template-columns:1fr 1fr;grid-template-areas:"a b" "r r";gap:8px;padding:8px}
+    .body>.team[aria-label="Team A"]{grid-area:a}
+    .body>.team[aria-label="Team B"]{grid-area:b}
+    .rail{grid-area:r;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    .r-undo,.r-save,.r-repeat,.r-crit,.r-toggles .btn{height:54px}
+    .r-repeat{flex-direction:row}
+    .r-toggles{display:contents}
+    .t-name{height:auto;min-height:26px;flex-wrap:wrap;gap:4px}
+    .t-name .caps{display:none}
+    .t-name b{font-size:15px;white-space:normal;line-height:1.2;word-break:keep-all}
+    .t-game{height:44px;gap:6px}
+    .t-game .lbl{display:none}
+    .chips{gap:3px}
+    .chip{height:26px}
+    .chip .cl{padding:0 5px;gap:4px}
+    .chip .cl b{font-size:15px}
+    .chip .cx{display:none}
+    .t-game .n{font-size:38px}
+    .t-point{height:78px}
+    .t-point .lbl{font-size:10px}
+    .t-point .n{font-size:76px}
+    .t-btn-pt{height:auto;grid-template-columns:1fr;grid-template-rows:150px 50px;gap:6px}
+    .t-btn-pt .btn{height:auto}
+    .t-btn-pt .btn.line{flex-direction:row;gap:8px}
+    .t-btn-pt .btn.line .sym{font-size:26px}
+    .t-btn-game{height:48px;gap:6px}
+    .t-btn-game .btn{height:48px;gap:6px}
+    .t-btn-game .sym{font-size:22px}
+    .t-btn-game .caps,.t-btn-pt .caps{font-size:10px}
+    .t-serve,.t-serve .btn{height:44px}
+  }
 </style>
 </head>
 <body>
@@ -254,7 +294,7 @@
       <!-- ⚠️ 버전 표시가 없으면 "새 기능이 아직 안 보이는데" 를 확인할 방법이 없다 —
            새로고침을 했는지, 배포가 안 끝난 건지, 진짜로 없는 건지를 가를 수 없다.
            TV 의 `TV b22` 배지와 같은 역할. sw.js 의 CACHE 와 **함께** 올릴 것. -->
-      <span class="build caps" id="psBuild">b43</span>
+      <span class="build caps" id="psBuild">b44</span>
       <div class="conn caps"><i id="connDot"></i><span id="connText">Connecting</span></div>
       <button class="tbtn caps" id="btnVoice" onclick="toggleVoice()"><i></i><span>Voice On</span></button>
       <button class="tbtn caps" id="btnMusic" onclick="toggleMusic()"><i></i><span>Music Off</span></button>
