@@ -254,7 +254,7 @@
       <!-- ⚠️ 버전 표시가 없으면 "새 기능이 아직 안 보이는데" 를 확인할 방법이 없다 —
            새로고침을 했는지, 배포가 안 끝난 건지, 진짜로 없는 건지를 가를 수 없다.
            TV 의 `TV b22` 배지와 같은 역할. sw.js 의 CACHE 와 **함께** 올릴 것. -->
-      <span class="build caps" id="psBuild">b42</span>
+      <span class="build caps" id="psBuild">b43</span>
       <div class="conn caps"><i id="connDot"></i><span id="connText">Connecting</span></div>
       <button class="tbtn caps" id="btnVoice" onclick="toggleVoice()"><i></i><span>Voice On</span></button>
       <button class="tbtn caps" id="btnMusic" onclick="toggleMusic()"><i></i><span>Music Off</span></button>
@@ -2053,7 +2053,7 @@
     const rrGames = (g) => {
       if (Number(g && g.gameTarget) >= 2) return Number(g.gameTarget);
       const n = parseInt(t.roundRobinGames, 10);
-      return n >= 2 && n <= 9 ? n : 0;
+      return n >= 2 && n <= 9 ? 6 : 0;   // b43: 'N게임' = 6게임 세트를 (6−N):(6−N) 에서 시작(대회 앱 8.68)
     };
     const rr = (t.groups || []).flatMap((g) => (g.rounds || []).flat().map((m) => row(m, 'rr', false, '', '', rrGames(g))))
       .sort((x, y) => (x.time || '99:99').localeCompare(y.time || '99:99'));
