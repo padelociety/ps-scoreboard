@@ -946,6 +946,9 @@
     font-variant-numeric: lining-nums tabular-nums;
   }
   .gs-col-state.on { color: #fff; background: var(--terra); box-shadow: 0 2px 10px rgba(var(--live-rgb),0.45); }
+  /* b40: 조 머리에 그 조 경기의 코트(대회 앱이 경기마다 적는 court — 코트 두 면이면 A조 = 코트 1 · B조 = 코트 2) */
+  .gs-col-court { flex: none; font-size: clamp(12px, 1.2vw, 17px); font-weight: 700; letter-spacing: 1.5px;
+                  color: var(--cream); padding: 2px 10px; border: 1px solid rgba(var(--gold-rgb),0.55); border-radius: 5px; }
   /* 경기 목록 — 라운드 소제목 없이 번호 순으로 이어진다 */
   /* min-height 는 2줄이 들어가는 최소치. 6팀 조(15경기)까지 스크롤 없이 들어간다.
      overflow:hidden 은 마지막 보루 — TV엔 스크롤바가 없다. */
@@ -1077,6 +1080,9 @@
   }
   /* 한 줄이 되면 위 여백은 오히려 베이스라인을 흔든다 */
   .gs-col.gs-flat .gs-livebadge, .gs-col.gs-flat .gs-nextbadge { margin-top: 0; align-self: center; }
+  /* b40(2026-12-12 · 사용자 "라이브 버튼을 왼쪽으로 · 5 11:00 은 원래 자리 유지"): 눕힌 거터에서 LIVE·NEXT 배지를 왼쪽 끝으로 —
+     번호·시각은 다른 행과 같은 오른쪽 자리에 그대로 선다(예전엔 배지가 뒤에 붙어 그 행만 번호·시각이 왼쪽으로 밀렸다). */
+  .gs-col.gs-flat .gs-livebadge, .gs-col.gs-flat .gs-nextbadge { order: -1; margin-right: auto; }
   /* 눕힌 줄에서는 번호가 '큰 숫자' 일 이유가 없다 — 시각과 나란히 읽히는 게 낫다 */
   .gs-col.gs-flat .gs-m .no b { font-size: max(12px, min(clamp(13px, 1.2vw, 20px), calc(var(--gs-row, 999px) * 0.62))); }
   .gs-col.gs-flat .gs-m .no i { font-size: max(9px, min(clamp(11px, 1.1vw, 15px), calc(var(--gs-row, 999px) * 0.5))); }
@@ -1246,11 +1252,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b39--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b39 · 자동갱신</div>
+<!--TVBUILD:b40--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b40 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b39"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b40"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -2509,9 +2515,11 @@
       const gLive = ms.some((m) => bkIsLiveMatch(t, m));
       const label = g.name.length <= 2 ? 'GROUP ' + g.name : g.name;
       const state = gLive ? '진행중' : (gDone === ms.length && ms.length) ? '완료' : '대기';
+      const courts = [...new Set(ms.map((m) => m.court).filter(Boolean))];   // b40 — 한 코트일 때만 머리에
       return `<div class="gs-col${gLive ? ' livecol' : ''}">
         <div class="gs-col-head">
-          <div class="gs-col-name">${tvEsc(label)}</div>
+          <div class="gs-col-name">${tvEsc(label)}</div>${courts.length === 1 ? `
+          <div class="gs-col-court">${tvEsc(courts[0])}</div>` : ''}
           <div class="gs-col-state${gLive ? ' on' : ''}">${state} ${gDone}/${ms.length}</div>
         </div>
         <div class="gs-list">${ms.map((m, i) =>
