@@ -713,6 +713,9 @@
   .bk-team .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bk-team .nm.wrap { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.2; }   /* b45 — 긴 이름은 두 줄 */
   .bk-team .sc { flex: none; font-weight: 800; min-width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+  .bk-team .sc.sets { display: flex; gap: 0.55em; }   /* b46 — 세트마다 게임 수 */
+  .bk-team .sc.sets b { min-width: 1em; text-align: center; font-weight: 800; }
+  .bk-team .sc.sets b.sl { opacity: 0.42; }
   .bk-team.win { color: var(--gold); }
   .bk-team.win .sc { color: var(--gold); }
   .bk-team.win .bk-seed { background: linear-gradient(180deg, var(--gold), var(--gold-dim)); color: var(--dark); }
@@ -1299,11 +1302,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b45--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b45 · 자동갱신</div>
+<!--TVBUILD:b46--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b46 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b45"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b46"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -2227,12 +2230,11 @@
             <th>경기</th>
             <th>승</th>
             <th>이긴 게임</th>
-            <th>득실</th>
+            ${opt.diff ? '<th>득실</th>' : ''}
           </tr>
         </thead>
         <tbody>
           ${rows.map((s, i) => {
-            const diff = (s.gamesWon || 0) - (s.gamesLost || 0);
             const cls = [
               opt.bye && i === 0 ? 'top' : '',
               opt.cut && i === opt.cut - 1 && rows.length > opt.cut ? 'cut' : '',
@@ -2245,13 +2247,14 @@
               <td>${tvEsc(s.played)}</td>
               <td>${tvEsc(s.wins)}</td>
               <td class="gw">${tvEsc(s.gamesWon)}</td>
-              <td class="gw">${tvEsc(diff > 0 ? '+' + diff : diff)}</td>
+              ${opt.diff ? (() => { const d = (s.gamesWon || 0) - (s.gamesLost || 0); return `<td class="gw">${tvEsc(d > 0 ? '+' + d : d)}</td>`; })() : ''}
             </tr>`;
           }).join('')}
         </tbody>
       </table>`;
   }
 
+  // b46(2026-12-13 · 사용자 "득실은 안중요하니 빼줘. 차라리 상대전적이 중요"): 표에서 득실 칸을 뺐다(순위 규칙은 그대로 — 동률은 상대 전적) · 7팀 통합 순위만 남긴다(이긴 게임 → 득실 → 승)
   // 지금 순위표가 무엇인지 — 전체 뷰 좌측 제목이 이 값을 쓴다('통합 순위'가 아닐 수 있다).
   let bkStandingsLabel = '순위';
 
@@ -2267,7 +2270,7 @@
       const rows = bkOverallStandings(t);
       bkStandingsLabel = '통합 순위';
       document.getElementById('bkSub').textContent = '통합 순위 · 1~7위';
-      box.innerHTML = rows.length ? bkStandingsTable(rows, { bye: true }) : '';
+      box.innerHTML = rows.length ? bkStandingsTable(rows, { bye: true, diff: true }) : '';   // 7팀은 득실이 순위 2번째 기준이라 칸을 남긴다
       return;
     }
 
@@ -2341,6 +2344,16 @@
     // b41(2026-12-12 · 16강 목업): 부전승 칸은 점수(1:0)·시각을 안 그리고 흐리게 — 16강 8칸 중 6칸이 부전승이라 진짜 경기 둘이 묻혔다
     const bye = byeH || byeA;
     const sc = (v) => (proj || bye || v == null ? '' : v);
+    // b46(2026-12-13 · 사용자 "결승전 점수 2-0 이렇게 나오는데 6-2 6-4 이런식으로"): 세트제(set3·set2super)는 homeScore 가 세트 승수라
+    // 끝난 경기는 세트마다 게임 수를 칸으로 그린다(진 세트는 흐리게) · setScores 가 없거나 라이브면 예전 숫자
+    const sets = done && !bye && Array.isArray(m.setScores) && m.setScores.length ? m.setScores : null;
+    const scCell = (side) => {
+      if (!sets) return `<span class="sc">${tvEsc(sc(side === 'h' ? hs : as))}</span>`;
+      return `<span class="sc sets">${sets.map((x) => {
+        const me = Number(side === 'h' ? x.h : x.a), op = Number(side === 'h' ? x.a : x.h);
+        return `<b class="${me > op ? 'sw' : 'sl'}">${tvEsc(isNaN(me) ? '' : me)}</b>`;
+      }).join('')}</span>`;
+    };
     const seedTag = (id) => { const s = bkSeedOf(t, id); return s ? `<span class="bk-seed">${tvEsc(s)}</span>` : ''; };
     const cls = 'bk-match' + (live ? ' live' : done ? ' done' : '') + (bye ? ' bye' : '');
     const head = (live ? `<div class="bk-livebadge"><i></i>LIVE</div>`
@@ -2348,8 +2361,8 @@
       + (m.playNo ? `<div class="bk-no">${m.playNo}경기</div>` : '');
     return `<div class="${cls}" data-done="${done ? 1 : 0}">
       ${head}
-      <div class="bk-team${hWin ? ' win' : ''}${aWin ? ' lose' : ''}${m.advH ? ' adv' : ''}">${seedTag(hId)}<span class="nm">${tvEsc(hName)}</span><span class="sc">${tvEsc(sc(hs))}</span></div>
-      <div class="bk-team${aWin ? ' win' : ''}${hWin ? ' lose' : ''}${m.advA ? ' adv' : ''}">${seedTag(aId)}<span class="nm">${tvEsc(aName)}</span><span class="sc">${tvEsc(sc(as))}</span></div>
+      <div class="bk-team${hWin ? ' win' : ''}${aWin ? ' lose' : ''}${m.advH ? ' adv' : ''}">${seedTag(hId)}<span class="nm">${tvEsc(hName)}</span>${scCell('h')}</div>
+      <div class="bk-team${aWin ? ' win' : ''}${hWin ? ' lose' : ''}${m.advA ? ' adv' : ''}">${seedTag(aId)}<span class="nm">${tvEsc(aName)}</span>${scCell('a')}</div>
     </div>`;
   }
 
