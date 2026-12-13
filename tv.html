@@ -737,6 +737,21 @@
     margin-right: 6px;
     animation: liveGlow 1s ease-in-out infinite alternate;
   }
+  /* ── b47 대회 우승자 칸(같은 이름 대회의 부문들 — 사용자 "카테고리별 우승자 계속 보여지게 … 다음주까지") ── */
+  .bk-champs { border: 1.5px solid rgba(var(--gold-rgb),0.5); border-radius: 14px; padding: 12px 14px;
+    background: linear-gradient(180deg, rgba(var(--gold-rgb),0.10), rgba(var(--gold-rgb),0.03)); margin-bottom: 14px; }
+  .bk-champs .ch-h { font-size: clamp(10px, 0.78vw, 13px); font-weight: 800; letter-spacing: 3px; color: var(--gold); text-transform: uppercase; margin-bottom: 8px; }
+  .bk-champs .ch-win { border-radius: 10px; padding: 10px 14px; background: linear-gradient(160deg, #E6CC8E, #C29E57); color: #0A1E22; margin-bottom: 6px; }
+  .bk-champs .ch-win .k { font-size: clamp(10px, 0.72vw, 13px); font-weight: 700; color: #4A3F25; }
+  .bk-champs .ch-win .v { font-size: clamp(15px, 1.35vw, 24px); font-weight: 700; line-height: 1.2; margin: 2px 0; }
+  .bk-champs .ch-win .sc { font-size: clamp(10px, 0.72vw, 13px); font-weight: 600; color: #4A3F25; }
+  .bk-champs .ch-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 4px; font-size: clamp(11px, 0.85vw, 15px);
+    font-weight: 600; color: rgba(var(--cream-rgb),0.85); border-top: 1px solid rgba(var(--cream-rgb),0.1); }
+  .bk-champs .ch-row .st { color: rgba(var(--cream-rgb),0.5); font-weight: 600; white-space: nowrap; }
+  .bk-champs .ch-row.on .st { color: var(--cream); }
+  .bk-champs .ch-row.on .st::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--terra); margin-right: 6px; vertical-align: 1px; }
+  .bk-champs .ch-row.me { color: var(--cream); }
+  .bk-standings .bk-champs { margin: 14px 0 0; }
   /* ── 챔피언 노드 ── */
   .bk-champ-col {
     flex: 0 0 auto;
@@ -1302,11 +1317,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b46--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b46 · 자동갱신</div>
+<!--TVBUILD:b47--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b47 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b46"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b47"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -1757,6 +1772,7 @@
     if (e.key === 't' || e.key === 'T' || e.key === 'ㅅ') bkSetTheme(bkThemeLocal === 'classic' ? 'luxury' : 'classic');
   });
   let bkTournament = null;   // 마지막으로 선택된 대회
+  let bkItems = [];          // b47 — 받은 대회 전부(우승자 칸이 같은 이름 대회를 찾는다)
   // 지금 코트에서 뛰는 팀 — RTDB 점수판의 팀명·현재 게임스코어.
   // 조별 경기엔 live 플래그가 없어서, 이름이 일치하는 경기를 LIVE 로 물린다.
   let bkLiveA = '', bkLiveB = '', bkLiveGA = 0, bkLiveGB = 0;
@@ -2637,14 +2653,78 @@
   }
   // <<< ko-order
 
+  // ══════════════ b47 대회 우승자 칸 ══════════════
+  // 같은 대회 이름(PS Finals 2026)의 부문들을 날짜 순으로 — 결승이 끝난 부문은 우승 팀(금색 카드), 나머지는 진행 중 · 시작 시각 · 예정.
+  // 부문이 둘 이상인 대회만 그린다. 본선 중엔 결승 칼럼 맨 위, 예선 중엔 왼쪽 순위표 아래(우승 팀만).
+  function bkEventKey(t) { return String((t && (t.name || t.title)) || '').replace(/\s+/g, '').toLowerCase(); }
+  function bkFinalResult(t) {
+    const kb = t && t.knockoutBracket;
+    const rds = kb && Array.isArray(kb.rounds) ? kb.rounds : [];
+    const fr = rds[rds.length - 1];
+    const fm = fr && fr.length === 1 ? fr[0] : null;
+    if (!fm || !fm.completed) return null;
+    const hs = fm.homeScore ?? fm.team1Score, as = fm.awayScore ?? fm.team2Score;
+    if (hs == null || as == null || hs === as) return null;
+    const home = hs > as;
+    const ids = home ? (fm.home != null ? [fm.home] : (fm.team1 || [])) : (fm.away != null ? [fm.away] : (fm.team2 || []));
+    const name = ids.map((id) => bkNameOf(t, id)).join(' · ');
+    if (!name) return null;
+    const sets = Array.isArray(fm.setScores) ? fm.setScores.filter((x) => x && x.h != null && x.a != null) : [];
+    const score = sets.length
+      ? sets.map((x) => home ? `${x.h}–${x.a}` : `${x.a}–${x.h}`).join(' ')
+      : (home ? `${hs}–${as}` : `${as}–${hs}`);
+    return { name, score };
+  }
+  function bkCatLabel(t) {
+    const d = String(t.date || '').slice(0, 10).split('-');
+    const cat = [BK_CAT[t.categoryGender], BK_CAT[t.categoryLevel]].filter(Boolean).join(' ');
+    return [d.length === 3 ? d[1] + '.' + d[2] : '', cat || (t.name || '')].filter(Boolean).join(' ');
+  }
+  function bkEventChampions(t) {
+    const key = bkEventKey(t);
+    if (!key) return null;
+    const list = (bkItems || []).filter((x) => x && bkEventKey(x) === key && !x.deleted)
+      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.startTime || '').localeCompare(String(b.startTime || '')));
+    if (list.length < 2) return null;
+    const today = bkTodayStr();
+    const rows = list.map((x) => {
+      const fin = bkFinalResult(x);
+      const day = String(x.date || '').slice(0, 10);
+      let st = '';
+      let on = false;
+      if (fin) st = '';
+      else if (x.stage === 'completed') st = '종료';
+      else if (x.stage === 'ongoing') { st = '진행 중'; on = true; }
+      else if (day === today) st = x.startTimeSlot === 'am' ? '오전' : x.startTimeSlot === 'pm' ? '오후' : (x.startTime || '오늘');
+      else if (day > today) st = '예정';
+      return { label: bkCatLabel(x), fin, st, on, me: x.id === t.id };
+    });
+    const ds = list.map((x) => String(x.date || '').slice(0, 10)).filter(Boolean).sort();
+    const md = (v) => { const p = v.split('-'); return p.length === 3 ? p[1] + '.' + p[2] : ''; };
+    const range = ds.length ? (ds[0] === ds[ds.length - 1] ? md(ds[0]) : md(ds[0]) + ' – ' + md(ds[ds.length - 1])) : '';
+    return { title: t.name || t.title || '', range, rows };
+  }
+  function bkChampsHTML(t, compact) {
+    const ev = bkEventChampions(t);
+    if (!ev) return '';
+    const wins = ev.rows.filter((r) => r.fin);
+    if (compact && !wins.length) return '';
+    const head = `<div class="ch-h">🏆 ${tvEsc(ev.title)} · Champions</div>`;
+    const winHTML = (r) => `<div class="ch-win"><div class="k">CHAMPION · ${tvEsc(r.label)}</div><div class="v">${tvEsc(r.fin.name)}</div><div class="sc">결승 ${tvEsc(r.fin.score)}</div></div>`;
+    if (compact) return `<div class="bk-champs">${head}${wins.map(winHTML).join('')}</div>`;
+    return `<div class="bk-champs">${head}${ev.rows.map((r) => r.fin ? winHTML(r)
+      : `<div class="ch-row${r.on ? ' on' : ''}${r.me ? ' me' : ''}"><span>${tvEsc(r.label)}</span><span class="st">${tvEsc(r.st)}</span></div>`).join('')}</div>`;
+  }
+
   function bkRenderBracket(t) {
     const cols = document.getElementById('bkCols');
     const kb = t.knockoutBracket;
     const bkTitle = document.getElementById('bkBracketTitle');
 
-    const kkoCol = (rd, third) => `
+    const kkoCol = (rd, third, champs) => `
         <div class="bk-col kko">
           <div class="bk-round-label">${BK_ROUND_LABEL[rd.length] || 'ROUND'}${BK_ROUND_KO[rd.length] ? `<small>${BK_ROUND_KO[rd.length]}</small>` : ''}</div>
+          ${champs || ''}
           <div class="bk-col-inner">${rd.map((m) => bkMatchHTML(t, m)).join('')}</div>
           ${third ? `<div class="bk-third"><div class="bk-round-label">3RD PLACE<small>3·4위전</small></div>${bkMatchHTML(t, third)}</div>` : ''}
         </div>`;
@@ -2702,7 +2782,8 @@
       const lastIdx = shown.length - 1;
       // 3·4위전은 결승 칼럼 하단에 배치(연결선이 가로지르지 않게)
       // b45(사용자 "챔피언을 빼버려"): 우승 칼럼(트로피 · CHAMPION)은 그리지 않는다 — 결승 칸이 끝이다
-      const html = shown.map((rd, ri) => kkoCol(rd, ri === lastIdx ? kb.thirdPlaceMatch : null)).join('');
+      const champs = bkChampsHTML(t, false);   // b47 — 결승 칼럼 맨 위
+      const html = shown.map((rd, ri) => kkoCol(rd, ri === lastIdx ? kb.thirdPlaceMatch : null, ri === lastIdx ? champs : '')).join('');
       cols.innerHTML = '<svg class="bk-conns"></svg>' + html;
       bkFitBracket();
       bkQueueConnectors();
@@ -2713,7 +2794,8 @@
     const proj = bkProjectedRounds(t);
     if (proj) {
       if (bkTitle) bkTitle.textContent = '예상 대진 · 현재 순위 기준';
-      cols.innerHTML = '<svg class="bk-conns"></svg>' + proj.map((rd) => kkoCol(rd)).join('');
+      const champsP = bkChampsHTML(t, false);
+      cols.innerHTML = '<svg class="bk-conns"></svg>' + proj.map((rd, ri) => kkoCol(rd, null, ri === proj.length - 1 ? champsP : '')).join('');
       bkQueueConnectors();
       return true;
     }
@@ -2744,7 +2826,15 @@
     document.getElementById('bkRight').style.display = showBracket ? '' : 'none';
     document.getElementById('bkBracketTitle').style.display = showBracket ? '' : 'none';
     document.getElementById('bkCols').style.display = showBracket ? '' : 'none';
-    if (showStandings) bkRenderStandings(t);
+    if (showStandings) {
+      bkRenderStandings(t);
+      // b47 — 예선 중(본선 없음)엔 왼쪽 순위표 아래에 끝난 부문 우승 팀
+      const kbOn = t.knockoutBracket && Array.isArray(t.knockoutBracket.rounds) && t.knockoutBracket.rounds.length;
+      if (!kbOn && !bkProjectedRounds(t)) {
+        const ch = bkChampsHTML(t, true);
+        if (ch) document.getElementById('bkStandings').insertAdjacentHTML('beforeend', ch);
+      }
+    }
     else document.getElementById('bkSub').textContent = '';
     if (showBracket) bkRenderBracket(t);
     // 전체 뷰: 좌측 머리는 '통합 순위' + 어느 대회인지(대회명 · 종별 · 날짜).
@@ -2844,6 +2934,7 @@
         const raw = json && json.data && json.data.data;
         const items = raw ? JSON.parse(raw) : [];
         addShortNameHints(shortNameHintsOf(items));   // b34 — 회원 계정 이름(대회 앱 8.66)
+        bkItems = Array.isArray(items) ? items : [];
         const picked = bkPick(items);
         bkTournament = picked;
         bkWatchOtherCourts(picked);   // b39 — 옆 코트 경기도 조별 스테이지에 LIVE 로
