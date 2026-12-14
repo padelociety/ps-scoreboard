@@ -327,7 +327,7 @@
       <!-- ⚠️ 버전 표시가 없으면 "새 기능이 아직 안 보이는데" 를 확인할 방법이 없다 —
            새로고침을 했는지, 배포가 안 끝난 건지, 진짜로 없는 건지를 가를 수 없다.
            TV 의 `TV b22` 배지와 같은 역할. sw.js 의 CACHE 와 **함께** 올릴 것. -->
-      <span class="build caps" id="psBuild">b46</span>
+      <span class="build caps" id="psBuild">b47</span>
       <div class="conn caps"><i id="connDot"></i><span id="connText">Connecting</span></div>
       <button class="tbtn caps" id="btnVoice" onclick="toggleVoice()"><i></i><span>Voice On</span></button>
       <button class="tbtn caps" id="btnMusic" onclick="toggleMusic()"><i></i><span>Music Off</span></button>
@@ -1349,7 +1349,15 @@
     if (gen !== muGen) return;              // 기다리는 사이에 껐다
     // ⚠️ 못 틀었으면 **버튼도 꺼진 것으로 되돌린다.** 켜진 것처럼 두면 "켰는데 소리가
     //    안 난다" 가 되고, 원인이 화면 어디에도 없다.
-    if (!ok) { MU.on = false; localStorage.setItem('sbMuOn', '0'); syncMusicBtn(); return; }
+    if (!ok) {
+      MU.on = false; localStorage.setItem('sbMuOn', '0'); syncMusicBtn();
+      // b47(2026-12-13 · 사용자 "컨트롤에서 음악 온오프 안되네? PSA 에서"): 이유가 설정 › Music 접힌 칸에만 적혀 '버튼이 안 먹는다' 로 보였다.
+      //   재생목록은 기기마다 저장(localStorage)이라 새 태블릿은 비어 있다 — 화면 한가운데 이유 + 설정 › Music 을 열어 준다.
+      const why = ($('muStatus') && $('muStatus').textContent) || '';
+      saveFlash('음악을 못 틀었어요', why, 'warn');
+      try { window.openSettings && window.openSettings(); const mb = $('musicBox'); if (mb) { mb.open = true; mb.scrollIntoView({ block: 'center' }); } } catch (_) {}
+      return;
+    }
     syncMusicBtn();
     muFadeTo(MU.vol, muFadeMs());
   }
