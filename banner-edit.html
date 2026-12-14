@@ -8,7 +8,8 @@
   /* 방송 위 띠(banner.html) 소식 편집 — 폰으로 연다(2026-11-13 · 사용자 "띠 뉴스 소식은 내가 정할 수 있을까?").
      한 줄 = 소식 하나 · **굵게** 는 띠에서 흰 글자 · [방송에 반영] = Firebase scoreboard.ticker 에 적는다 → 띠가 몇 초 안에 바뀐다.
      [기본 소식으로] = 칸을 비운다(띠가 banner.html 의 TICKER 로 돌아간다).
-     ⚠️ PS Control 은 점수를 보낼 때 노드를 통째로 set 하지만 ticker 는 되싣는다(b33) — 그 전 판 PS Control 이 떠 있으면 점수 한 번에 지워진다(새로고침). */
+     ⚠️ PS Control 은 점수를 보낼 때 노드를 통째로 set 하지만 ticker 는 되싣는다(b33) — 그 전 판 PS Control 이 떠 있으면 점수 한 번에 지워진다(새로고침).
+     센터마다(2026-12-14): ?center=<서버 센터 _id> 면 tickers/<id> 에 적는다(띠도 같은 ?center=) — PS Control 의 set 과 상관없는 칸이다. */
   @font-face{font-family:'IBM Plex Sans KR';font-style:normal;font-weight:600;font-display:swap;src:url('fonts/IBMPlexSansKR-SemiBold.woff2') format('woff2')}
   @font-face{font-family:'IBM Plex Sans KR';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/IBMPlexSansKR-Bold.woff2') format('woff2')}
   :root { --green:#104734; --deep:#0B3627; --cream:#F3DAB2; --gold:#D9BC7A; --ink:#1B2B25; --muted:#5B6B64; --line:#D8DDD9; --bg:#F6F4EE; }
@@ -40,6 +41,7 @@
 <header>
   <h1>띠 소식 편집</h1>
   <p>방송 화면 맨 위 띠에 흐르는 소식이에요. 한 줄에 소식 하나.</p>
+  <p id="who"></p>
 </header>
 <main>
   <div>
@@ -60,6 +62,13 @@
 </main>
 <script type="module">
   const MAX_LINES = 12, MAX_LEN = 120;
+  // 센터마다 띠 소식(2026-12-14 · 프랜차이즈 준비) — 주소 ?center=<서버 센터 _id> 면 tickers/<id>, 아니면 예전 공용 scoreboard/ticker.
+  // 점수판 sbPathOf(코트 id → scoreboards/<id>)와 같은 모양 · banner.html 과 banner-edit.html 에 글자 그대로(ticker.test.cjs 가 대조).
+  function tickerPathOf(center) { return /^[a-f0-9]{24}$/.test(String(center || '')) ? 'tickers/' + center : 'scoreboard/ticker'; }
+  const CENTER = String(new URLSearchParams(location.search).get('center') || '').trim().toLowerCase();
+  const PATH = tickerPathOf(CENTER);
+  const OWN = PATH !== 'scoreboard/ticker';   // 센터 띠면 비울 때 공용 소식으로 떨어진다
+
   const $ = (id) => document.getElementById(id);
   const FIREBASE = {
     apiKey: 'AIzaSyBkrib1qzN8IE9NcW8tXTfKb4Z6JsOjcvE',
@@ -99,22 +108,25 @@
   }
 
   let loaded = false;
-  if (db) onValue(ref(db, 'scoreboard/ticker'), (snap) => {
+  if (db && OWN) $('who').textContent = `이 센터(${CENTER.slice(-6)}) 띠 소식이에요 — 비우면 공용 소식이 흘러요.`;
+  if (db) onValue(ref(db, PATH), (snap) => {
     const v = snap.val();
     if (!loaded) {   // 처음 한 번만 칸을 채운다(쓰는 중에 덮지 않게)
       $('lines').value = Array.isArray(v) ? v.join('\n') : '';
       loaded = true;
       $('save').disabled = false; $('reset').disabled = false;
       paint();
-      status(Array.isArray(v) && v.length ? '지금 방송에 나가는 소식이에요.' : '지금은 기본 소식이 나가요.');
+      status(Array.isArray(v) && v.length ? '지금 방송에 나가는 소식이에요.' : OWN ? '지금은 공용 소식(없으면 기본 소식)이 나가요.' : '지금은 기본 소식이 나가요.');
     }
   }, (e) => status('불러오지 못했어요 — ' + (e && e.message ? e.message : '연결을 확인해 주세요'), 'err'));
 
   async function save(lines) {
     $('save').disabled = true; $('reset').disabled = true;
     try {
-      await update(ref(db, 'scoreboard'), { ticker: lines.length ? lines : null });
-      status(lines.length ? `방송에 반영했어요 · ${lines.length}줄` : '기본 소식으로 돌렸어요.', 'ok');
+      // 공용은 예전처럼 scoreboard 의 ticker 칸 · 센터는 tickers 의 그 센터 칸(PS Control 이 scoreboard 를 통째로 set 해도 안 지워진다).
+      if (OWN) await update(ref(db, 'tickers'), { [CENTER]: lines.length ? lines : null });
+      else await update(ref(db, 'scoreboard'), { ticker: lines.length ? lines : null });
+      status(lines.length ? `방송에 반영했어요 · ${lines.length}줄` : OWN ? '공용 소식으로 돌렸어요.' : '기본 소식으로 돌렸어요.', 'ok');
     } catch (e) {
       status('반영하지 못했어요 — ' + (e && e.message ? e.message : '다시 눌러 주세요'), 'err');
     } finally {

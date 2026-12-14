@@ -58,6 +58,14 @@
       ls.map(function (l) { return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a><button data-copy="' + esc(l[1]) + '">' + esc(l[0]) + ' 주소 복사</button>'; }).join('') +
       '</div>' + (id ? '<div class="id">' + esc(id) + '</div>' : '') + '</div>';
   }
+  // 센터 띠 소식(2026-12-14) — 위 띠 banner.html · 폰 편집 banner-edit.html 에 ?center=<센터 id>(tickers/<id> · 비면 공용 소식)
+  function tickerRow(centerId) {
+    var q = '?center=' + encodeURIComponent(centerId);
+    var ls = [['위 띠', BASE + 'banner.html' + q], ['띠 소식 편집', BASE + 'banner-edit.html' + q]];
+    return '<div class="court"><b>띠 소식</b><div class="links">' +
+      ls.map(function (l) { return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a><button data-copy="' + esc(l[1]) + '">' + esc(l[0]) + ' 주소 복사</button>'; }).join('') +
+      '</div></div>';
+  }
   document.addEventListener('click', function (e) {
     var u = e.target && e.target.getAttribute && e.target.getAttribute('data-copy');
     if (!u) return;
@@ -68,7 +76,7 @@
   fetch(API + '/center/list?limit=200').then(function (r) { return r.json(); }).then(function (j) {
     var centers = (j && j.data && j.data.centers) || [];
     var html = centers.filter(function (c) { return Array.isArray(c.courts) && c.courts.length; }).map(function (c) {
-      return '<section class="center"><h2>' + esc(c.name || '센터') + '</h2>' + c.courts.map(function (ct) { return row(courtLabel(ct), ct._id); }).join('') + '</section>';
+      return '<section class="center"><h2>' + esc(c.name || '센터') + '</h2>' + c.courts.map(function (ct) { return row(courtLabel(ct), ct._id); }).join('') + (c._id ? tickerRow(c._id) : '') + '</section>';
     }).join('');
     html += '<section class="center shared"><h2>공용 칸 (예전 방식 · 코트 안 고름)</h2>' + row('공용', '') + '</section>';
     document.getElementById('list').innerHTML = html;

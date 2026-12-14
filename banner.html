@@ -12,6 +12,8 @@
      색 = 공개 사이트 로고의 초록 #104734 · 크림 #F3DAB2(brand/logo-green.png · logo-cream.png). 소식 사이 점은 금색.
      ⚠️ prefers-reduced-motion 을 따르지 않는다(ads.html 과 같은 이유 — 방송 PC 설정이 방송 화면을 바꾸면 안 된다).
      소식은 **방송 중에 폰으로 바꾼다** — banner-edit.html 이 Firebase scoreboard.ticker 에 적고 여기서 곧바로 다시 그린다(비우면 아래 TICKER).
+     **센터마다**(2026-12-14): 주소에 ?center=<서버 센터 _id> 면 tickers/<id>(banner-edit.html?center=<같은 id> 로 적는다) · 비어 있으면 공용 소식 → 기본 TICKER.
+     ⚠️ Firebase 보안 규칙이 scoreboard 만 열어 두었으면 tickers 도 같은 규칙으로 열어야 한다(콘솔 › Realtime Database › 규칙 — scoreboards 와 같다).
      **띠는 늘 떠 있고 소식만 10분에 한 번 지나간다**(같은 날 · 사용자 "5분에 한번 나오는거 하자!" → "10분에 한번으로" → "계속 띄어놓고 ticker만 10분에 한번 지나가게") —
      소식 한 벌이 오른쪽 끝에서 들어와 마지막 소식이 왼쪽으로 빠질 때까지 한 번 흐르고(기본 빠르기로 약 80초) 그 사이엔 로고 칸 + 빈 초록 띠
      (처음엔 5초 뒤 · ?every=600 초 · ?first=5 · ?always=1 = 소식이 쉬지 않고 돈다) · 폰에서 소식을 바꾸면 그 자리에서 한 번 지나간다.
@@ -96,7 +98,11 @@
     appId: '1:48470302084:web:b037acc0b58f7e85d191d1',
   };
 
+  // 센터마다 띠 소식(2026-12-14 · 프랜차이즈 준비) — 주소 ?center=<서버 센터 _id> 면 tickers/<id>, 아니면 예전 공용 scoreboard/ticker.
+  // 점수판 sbPathOf(코트 id → scoreboards/<id>)와 같은 모양 · banner.html 과 banner-edit.html 에 글자 그대로(ticker.test.cjs 가 대조).
+  function tickerPathOf(center) { return /^[a-f0-9]{24}$/.test(String(center || '')) ? 'tickers/' + center : 'scoreboard/ticker'; }
   const q = new URLSearchParams(location.search);
+  const tickerPath = tickerPathOf(String(q.get('center') || '').trim().toLowerCase());
   const text = q.get('text') || 'Finals 2026';
   const urlLines = q.get('lines') ? q.get('lines').split('|').map((s) => s.trim()).filter(Boolean) : null;
   let lines = urlLines || TICKER;
@@ -182,16 +188,21 @@
         ]);
         const db = getDatabase(initializeApp(FIREBASE));
         let last = '';
-        onValue(ref(db, 'scoreboard/ticker'), (snap) => {
-          const v = snap.val();
-          const got = Array.isArray(v) ? v.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 12) : [];
-          const next = got.length ? got : TICKER;
+        // 센터 띠(?center=)가 비어 있으면 공용 소식(scoreboard/ticker) → 그것도 비면 기본 TICKER. 센터를 안 주면 공용 하나만(예전 그대로).
+        const got = { center: [], shared: [] };
+        const clean = (v) => (Array.isArray(v) ? v.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 12) : []);
+        const seen = { center: tickerPath === 'scoreboard/ticker', shared: false };
+        const apply = () => {
+          if (!seen.center || !seen.shared) return;   // 둘 다 한 번 읽은 뒤에 그린다(공용 소식이 잠깐 비쳤다 바뀌지 않게)
+          const next = got.center.length ? got.center : got.shared.length ? got.shared : TICKER;
           const key = JSON.stringify(next);
           if (key === last) return;      // 같은 소식이면 흐르던 자리를 그대로 둔다
           const first = last === '';
           last = key; lines = next; build();
           if (!first && !always) appear();   // 폰에서 바꿨으면 지금 한 번 보여 준다(첫 읽기는 시간표대로)
-        });
+        };
+        onValue(ref(db, 'scoreboard/ticker'), (snap) => { got.shared = clean(snap.val()); seen.shared = true; apply(); });
+        if (tickerPath !== 'scoreboard/ticker') onValue(ref(db, tickerPath), (snap) => { got.center = clean(snap.val()); seen.center = true; apply(); });
       } catch (_) { /* CDN 이 안 닿으면 기본 소식 그대로 */ }
     })();
   }
