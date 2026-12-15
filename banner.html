@@ -103,7 +103,10 @@
   function tickerPathOf(center) { return /^[a-f0-9]{24}$/.test(String(center || '')) ? 'tickers/' + center : 'scoreboard/ticker'; }
   const q = new URLSearchParams(location.search);
   const tickerPath = tickerPathOf(String(q.get('center') || '').trim().toLowerCase());
-  const text = q.get('text') || 'Finals 2026';
+  // 왼쪽 이름 — 주소 ?text= 가 먼저, 없으면 편집 화면이 적은 이름(센터 → 공용 · tickers/<키>_title), 그것도 없으면 기본(2026-12-15 · 리그용 띠).
+  const urlText = q.get('text') || '';
+  let text = urlText || 'Finals 2026';
+  const titleKeyOf = (p) => (p === 'scoreboard/ticker' ? 'shared' : p.slice('tickers/'.length)) + '_title';
   const urlLines = q.get('lines') ? q.get('lines').split('|').map((s) => s.trim()).filter(Boolean) : null;
   let lines = urlLines || TICKER;
   const speed = Math.min(300, Math.max(20, Number(q.get('speed')) || 70));   // 초당 px
@@ -134,6 +137,7 @@
     const img = el('img'); img.src = 'brand/script-cream.png'; img.alt = 'Padel Society';
     const ed = el('div', 'ed'); ed.textContent = text;
     tag.append(img, ed);
+    window.__bannerTitle = (t) => { if (!urlText) { text = t || 'Finals 2026'; ed.textContent = text; } };
     const run = el('div', 'run');
     const track = el('div', 'track');
     run.appendChild(track); bar.append(tag, run);
@@ -180,7 +184,7 @@
 
     // 방송 중 소식 바꾸기 — scoreboard.ticker(banner-edit.html). 주소에 ?lines= 를 줬으면 그게 이긴다.
     // Firebase 를 못 불러와도 띠는 기본 소식으로 살아 있다(obs.html 과 같은 방식).
-    if (!urlLines) (async () => {
+    if (!urlLines || !urlText) (async () => {
       try {
         const [{ initializeApp }, { getDatabase, ref, onValue }] = await Promise.all([
           import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
@@ -193,7 +197,7 @@
         const clean = (v) => (Array.isArray(v) ? v.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 12) : []);
         const seen = { center: tickerPath === 'scoreboard/ticker', shared: false };
         const apply = () => {
-          if (!seen.center || !seen.shared) return;   // 둘 다 한 번 읽은 뒤에 그린다(공용 소식이 잠깐 비쳤다 바뀌지 않게)
+          if (urlLines || !seen.center || !seen.shared) return;   // 주소 ?lines= 가 있으면 소식은 그대로(이름만 듣는다)   // 둘 다 한 번 읽은 뒤에 그린다(공용 소식이 잠깐 비쳤다 바뀌지 않게)
           const next = got.center.length ? got.center : got.shared.length ? got.shared : TICKER;
           const key = JSON.stringify(next);
           if (key === last) return;      // 같은 소식이면 흐르던 자리를 그대로 둔다
@@ -202,6 +206,12 @@
           if (!first && !always) appear();   // 폰에서 바꿨으면 지금 한 번 보여 준다(첫 읽기는 시간표대로)
         };
         onValue(ref(db, 'scoreboard/ticker'), (snap) => { got.shared = clean(snap.val()); seen.shared = true; apply(); });
+        // 왼쪽 이름(편집 화면 '띠 이름') — 센터 이름 → 공용 이름 → 기본. 주소 ?text= 를 줬으면 그게 이긴다.
+        const titles = { center: '', shared: '' };
+        const cleanTitle = (v) => String(v == null ? '' : v).trim().slice(0, 24);
+        const putTitle = () => window.__bannerTitle(titles.center || titles.shared);
+        onValue(ref(db, 'tickers/' + titleKeyOf('scoreboard/ticker')), (snap) => { titles.shared = cleanTitle(snap.val()); putTitle(); });
+        if (tickerPath !== 'scoreboard/ticker') onValue(ref(db, 'tickers/' + titleKeyOf(tickerPath)), (snap) => { titles.center = cleanTitle(snap.val()); putTitle(); });
         if (tickerPath !== 'scoreboard/ticker') onValue(ref(db, tickerPath), (snap) => { got.center = clean(snap.val()); seen.center = true; apply(); });
       } catch (_) { /* CDN 이 안 닿으면 기본 소식 그대로 */ }
     })();

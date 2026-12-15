@@ -40,10 +40,22 @@
 <body>
 <header>
   <h1>띠 소식 편집</h1>
-  <p>방송 화면 맨 위 띠에 흐르는 소식이에요. 한 줄에 소식 하나.</p>
+  <p>방송 화면 맨 위 띠의 이름과 흐르는 소식이에요. 한 줄에 소식 하나.</p>
   <p id="who"></p>
 </header>
 <main>
+  <div>
+    <label>한 번에 채우기</label>
+    <div class="row" style="margin-top:8px">
+      <button class="ghost" type="button" id="presetLeague">리그용</button>
+      <button class="ghost" type="button" id="presetTour">대회용</button>
+    </div>
+    <p class="hint" style="margin-top:6px">누르면 아래 칸이 채워져요. 고친 뒤 [방송에 반영]을 눌러야 나가요.</p>
+  </div>
+  <div>
+    <label for="title">띠 이름 (왼쪽 로고 옆 글자)</label>
+    <input id="title" maxlength="24" placeholder="예) iLeague · Finals 2026" style="width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font:700 16px 'IBM Plex Sans KR',system-ui,sans-serif;color:var(--ink);background:#fff;margin-top:6px">
+  </div>
   <div>
     <label for="lines">소식</label>
     <textarea id="lines" spellcheck="false" placeholder="예) **PS 9th Open** · 11.13 – 11.22 · 빠델소사이어티"></textarea>
@@ -68,6 +80,24 @@
   const CENTER = String(new URLSearchParams(location.search).get('center') || '').trim().toLowerCase();
   const PATH = tickerPathOf(CENTER);
   const OWN = PATH !== 'scoreboard/ticker';   // 센터 띠면 비울 때 공용 소식으로 떨어진다
+  // 띠 이름(왼쪽 글자 · 2026-12-15) — tickers/<센터 id>_title · 공용은 tickers/shared_title(banner.html titleKeyOf 와 같은 칸).
+  const TITLE_KEY = (OWN ? CENTER : 'shared') + '_title';
+  // [리그용]·[대회용] — 칸만 채운다(반영은 [방송에 반영]). 사실만: 센터 줄은 ads.html · banner.html TICKER 와 같은 말.
+  const PRESETS = {
+    league: { title: 'iLeague', lines: [
+      '**PS iLeague** · 빠델소사이어티 리그 라이브',
+      '리그 신청 · 경기 일정 · 결과는 **Playus 앱** › 리그에서',
+      '오늘 경기 하이라이트는 **Playus 앱** › 하이라이트',
+      '빠델소사이어티 2호점 **빠델소사이어티 아카데미** · 김포 통진 · 실내 코트 2면',
+      '**파피용** · NOX 10% 할인 · papiyong.com · 할인 코드 [[PS10]]',
+    ] },
+    tour: { title: 'Finals 2026', lines: [
+      '**The PS Finals 2026** · 12.12 – 12.20 · 빠델소사이어티 아카데미 (김포 통진)',
+      '대진표 · 실시간 결과는 **Playus 앱** › 대회에서',
+      '빠델소사이어티 2호점 **빠델소사이어티 아카데미** · 김포 통진 · 실내 코트 2면',
+      '**파피용** · NOX 10% 할인 · papiyong.com · 할인 코드 [[PS10]]',
+    ] },
+  };
 
   const $ = (id) => document.getElementById(id);
   const FIREBASE = {
@@ -92,6 +122,10 @@
     $('count').textContent = `${ls.length}줄` + (raw > MAX_LINES ? ` · ${MAX_LINES}줄까지만 나가요` : '');
   }
   $('lines').addEventListener('input', () => { paint(); status('바꾼 내용은 [방송에 반영]을 눌러야 나가요.'); });
+  $('title').addEventListener('input', () => status('바꾼 내용은 [방송에 반영]을 눌러야 나가요.'));
+  const fill = (p) => { $('title').value = p.title; $('lines').value = p.lines.join('\n'); paint(); status('채웠어요 — 고친 뒤 [방송에 반영]을 눌러 주세요.'); };
+  $('presetLeague').addEventListener('click', () => fill(PRESETS.league));
+  $('presetTour').addEventListener('click', () => fill(PRESETS.tour));
 
   paint();
   // Firebase 는 따로 불러온다 — 못 불러와도 편집·미리보기는 살아 있게(무엇이 안 되는지 말한다).
@@ -109,6 +143,9 @@
 
   let loaded = false;
   if (db && OWN) $('who').textContent = `이 센터(${CENTER.slice(-6)}) 띠 소식이에요 — 비우면 공용 소식이 흘러요.`;
+  if (db) onValue(ref(db, 'tickers/' + TITLE_KEY), (snap) => {
+    if (!$('title').dataset.loaded) { $('title').value = String(snap.val() || ''); $('title').dataset.loaded = '1'; }
+  });
   if (db) onValue(ref(db, PATH), (snap) => {
     const v = snap.val();
     if (!loaded) {   // 처음 한 번만 칸을 채운다(쓰는 중에 덮지 않게)
@@ -126,7 +163,11 @@
       // 공용은 예전처럼 scoreboard 의 ticker 칸 · 센터는 tickers 의 그 센터 칸(PS Control 이 scoreboard 를 통째로 set 해도 안 지워진다).
       if (OWN) await update(ref(db, 'tickers'), { [CENTER]: lines.length ? lines : null });
       else await update(ref(db, 'scoreboard'), { ticker: lines.length ? lines : null });
-      status(lines.length ? `방송에 반영했어요 · ${lines.length}줄` : OWN ? '공용 소식으로 돌렸어요.' : '기본 소식으로 돌렸어요.', 'ok');
+      // 띠 이름 — 따로 적는다(Firebase 규칙이 tickers 를 아직 안 열었어도 소식은 나가게 · 이름만 실패를 말한다).
+      const t = $('title').value.trim().slice(0, 24);
+      let titleErr = '';
+      try { await update(ref(db, 'tickers'), { [TITLE_KEY]: t || null }); } catch (e) { titleErr = ' · 띠 이름은 못 바꿨어요(Firebase 규칙에서 tickers 를 열어 주세요)'; }
+      status((lines.length ? `방송에 반영했어요 · ${lines.length}줄` : OWN ? '공용 소식으로 돌렸어요.' : '기본 소식으로 돌렸어요.') + titleErr, titleErr ? 'err' : 'ok');
     } catch (e) {
       status('반영하지 못했어요 — ' + (e && e.message ? e.message : '다시 눌러 주세요'), 'err');
     } finally {
@@ -134,7 +175,7 @@
     }
   }
   $('save').addEventListener('click', () => save(parse()));
-  $('reset').addEventListener('click', () => { $('lines').value = ''; paint(); save([]); });
+  $('reset').addEventListener('click', () => { $('lines').value = ''; $('title').value = ''; paint(); save([]); });
 </script>
 </body>
 </html>
