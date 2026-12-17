@@ -1155,6 +1155,8 @@
   body.view-all .bk-groups { flex-direction: column; height: 100%; gap: 6px; }
   body.view-all .bk-group  { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
   body.view-all .bk-group-name { font-size: 17px; letter-spacing: 3px; padding-bottom: 2px; }
+  .bk-group-rule { margin-left: 12px; font-size: 0.72em; letter-spacing: 1px; font-weight: 600; opacity: 0.7; }   /* b48 — 12팀 두 조 진출 규칙 */
+  body.bk-ko .bk-group-rule { display: none; }   /* 본선이 시작되면 대진표가 말한다 */
   /* b35(2026-12-12 · 사용자 "조별순위 깨진다"): 조가 둘이면 700px 왼쪽 칸에 표 두 개가 위아래로 앉는다 — 행이 24px 글자로는
      안 들어가 아래 조가 위 조 위에 겹쳐 찍혔다. 조마다 자기 칸 밖으로 못 나가게 자르고 글자·행을 줄인다. */
   body.view-all .bk-groups.multi .bk-group { overflow: hidden; }
@@ -1317,11 +1319,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b47--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b47 · 자동갱신</div>
+<!--TVBUILD:b48--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b48 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b47"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b48"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -2111,15 +2113,19 @@
       else if (m.homeScore < m.awayScore) { a.wins++; h.losses++; }
       else { h.draws++; a.draws++; }
     }));
+    // b48 — 승점 = 승 3 · 무 1 · 패 0 (대회 앱 8.77 calcStandings 와 같은 규칙 · 무승부가 없으면 승수 순서와 같다)
+    Object.values(stats).forEach((s) => { s.points = s.wins * 3 + s.draws; });
     return Object.values(stats);
   }
 
   // 정렬 규칙 (앱 calcStandings 와 동일):
-  //   ① 이긴 매치 수(승) → ② 이긴 게임 합 → ③ 서로 전적(맞대결 게임 득실)
+  //   ① 승점(승 3 · 무 1 — b48 · 무승부가 없으면 승수와 같다) → ② 이긴 게임 합 → ③ 서로 전적(맞대결 게임 득실)
   // 셋 다 같으면 0 을 돌려 원래 순서를 유지한다(앱도 같다).
   function bkCmpRows(h2h) {
     return (a, b) => {
-      if ((b.wins || 0) !== (a.wins || 0)) return (b.wins || 0) - (a.wins || 0);
+      const pa = a.points != null ? a.points : (a.wins || 0) * 3 + (a.draws || 0);
+      const pb = b.points != null ? b.points : (b.wins || 0) * 3 + (b.draws || 0);
+      if (pb !== pa) return pb - pa;
       if ((b.gamesWon || 0) !== (a.gamesWon || 0)) return (b.gamesWon || 0) - (a.gamesWon || 0);
       const ia = a.team && a.team.id, ib = b.team && b.team.id;
       return (h2h[ib] && h2h[ib][ia]) || 0;   // 양수면 b 가 맞대결에서 앞섰다는 뜻
@@ -2161,6 +2167,13 @@
     }
     rows.sort(bkCmpRows(h2h));
     return rows;
+  }
+
+  // b48 — 12팀 두 조(대회 앱 drawIsGroups12 와 같은 판정): 정원 12 · format12 'groups' · 조에 든 팀 11~12.
+  function bkIsGroups12(t) {
+    if (!t || t.format12 !== 'groups' || String(t.maxTeams) !== '12') return false;
+    const n = (t.groups || []).reduce((sum, g) => sum + (g && Array.isArray(g.teams) ? g.teams.filter(Boolean).length : 0), 0);
+    return n === 11 || n === 12;
   }
 
   // 조별 순위 — 조마다 따로 매긴다. 이게 정본이다.
@@ -2245,6 +2258,7 @@
             <th class="l">선수 · 팀</th>
             <th>경기</th>
             <th>승</th>
+            ${opt.pts ? '<th>무</th><th>패</th><th>승점</th>' : ''}
             <th>이긴 게임</th>
             ${opt.diff ? '<th>득실</th>' : ''}
           </tr>
@@ -2262,6 +2276,7 @@
               <td class="nm l">${tvEsc(shortTeamName(s.team.name))}${opt.bye && i === 0 ? '<span class="bk-bye">8강 부전승</span>' : ''}</td>
               <td>${tvEsc(s.played)}</td>
               <td>${tvEsc(s.wins)}</td>
+              ${opt.pts ? `<td>${tvEsc(s.draws || 0)}</td><td>${tvEsc(s.losses || 0)}</td><td class="gw">${tvEsc(s.points != null ? s.points : (s.wins || 0) * 3 + (s.draws || 0))}</td>` : ''}
               <td class="gw">${tvEsc(s.gamesWon)}</td>
               ${opt.diff ? (() => { const d = (s.gamesWon || 0) - (s.gamesLost || 0); return `<td class="gw">${tvEsc(d > 0 ? '+' + d : d)}</td>`; })() : ''}
             </tr>`;
@@ -2301,11 +2316,16 @@
     document.body.classList.toggle('bk-multi', multi);
     bkStandingsLabel = multi ? '조별 순위' : '순위';
     // b38(2026-12-12 · 사용자 "다 올라가는 거잖아. 이 점선이 없어야"): 본선 16강부터(playIn16)면 조 5팀이 다 본선(4·5위는 16강 플레이인) — 진출선·'상위 4팀' 문구를 뺀다.
-    document.getElementById('bkSub').textContent = multi ? (t.playIn16 ? '조별 순위 · 전원 본선 (4·5위 16강)' : '조별 순위 · 각 조 상위 4팀 진출') : '순위';
+    // b48(2026-12-17) — 12팀 두 조(format12 'groups' · 조 6팀): 1·2위 8강 직행 · 3~6위 16강 · 무승부가 있어 무·패·승점 칸.
+    const g12 = bkIsGroups12(t);
+    document.getElementById('bkSub').textContent = multi
+      ? (g12 ? '조별 순위 · 1·2위 8강 직행 · 3~6위 16강' : t.playIn16 ? '조별 순위 · 전원 본선 (4·5위 16강)' : '조별 순위 · 각 조 상위 4팀 진출')
+      : '순위';
+    const ptsCol = g12 || gs.some((g) => g.rows.some((r) => r.draws > 0));
     box.innerHTML = `<div class="bk-groups${multi ? ' multi' : ''}">${gs.map((g) => `
       <div class="bk-group">
-        ${multi ? `<div class="bk-group-name">${tvEsc((g.name || '').length <= 2 ? g.name + '조' : g.name)}</div>` : ''}
-        ${bkStandingsTable(g.rows, { cut: t.playIn16 ? 0 : 4 })}
+        ${multi ? `<div class="bk-group-name">${tvEsc((g.name || '').length <= 2 ? g.name + '조' : g.name)}${g12 ? '<span class="bk-group-rule">1·2위 8강 직행 · 3~6위 16강</span>' : ''}</div>` : ''}
+        ${bkStandingsTable(g.rows, { cut: g12 ? 2 : t.playIn16 ? 0 : 4, pts: ptsCol })}
       </div>`).join('')}</div>`;
   }
 
