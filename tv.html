@@ -880,7 +880,12 @@
    * .bracket-panel 을 display:contents 로 풀어 자식(순위/우측패널)을 직접 그리드에 앉힌다. */
   body.view-all {
     display: grid;
-    grid-template-columns: 700px minmax(0, 1fr);
+    /* b53(2026-12-19 · 사용자 "오른쪽 그룹 스테이지 이름들 다 잘린다. 왼쪽 조별순위랑 점수판을 줄여주고"):
+       코트 TV 브라우저는 1920 보다 좁다(1280 이면 조 칼럼의 이름 칸이 30px — 이름이 한 글자씩 잘렸다).
+       왼쪽(점수판·제목·순위)은 700px 로 짜 놓고 **통째로 줄인다**(zoom · --lz = 화면 폭의 30% ÷ 700 · 0.5~1 · tvLeftZoom).
+       글자 크기를 하나하나 다시 적지 않는다 — 비율이 그대로 남는다. */
+    --lz: 1;
+    grid-template-columns: calc(700px * var(--lz)) minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
     align-items: start;
     justify-content: center;
@@ -888,12 +893,12 @@
     padding: 20px 24px;
     height: 100vh;
   }
-  body.view-all .sb-wrap       { grid-column: 1; grid-row: 1; width: 700px; }
+  body.view-all .sb-wrap       { grid-column: 1; grid-row: 1; width: 700px; zoom: var(--lz); }
   body.view-all .bracket-panel { display: contents; }
-  body.view-all .bk-head       { grid-column: 1; grid-row: 2; padding: 14px 4px 6px; }
+  body.view-all .bk-head       { grid-column: 1; grid-row: 2; padding: 14px 4px 6px; zoom: var(--lz); }
   /* align-self:stretch — body 가 align-items:start 라 안 주면 내용 높이에 붙어 아래가 빈다 */
   body.view-all .bk-standings  { grid-column: 1; grid-row: 3; align-self: stretch;
-                                 min-height: 0; overflow: hidden; }
+                                 min-height: 0; overflow: hidden; zoom: var(--lz); }
   body.view-all #bkRight       { grid-column: 2; grid-row: 1 / span 3; align-self: stretch;
                                  height: 100%; min-height: 0;
                                  display: flex; flex-direction: column; }
@@ -1139,6 +1144,18 @@
     font-size: max(9px, min(clamp(9px, 0.9vw, 13px), calc(var(--gs-row, 999px) * 0.42)));
   }
 
+  /* b53 — 좁은 TV(1700px 미만 · tvLeftZoom 이 body.tv-narrow)에서 눕힌 거터는 LIVE·NEXT 글자를 뺀다:
+     그 한 행 때문에 칼럼 전체 거터가 넓어져 이름 칸이 반으로 줄었다. LIVE 행은 원래 붉은 줄·배경·붉은 번호로,
+     NEXT 행은 번호에 금색 테두리로 보인다. */
+  body.tv-narrow .gs-col.gs-flat .gs-livebadge, body.tv-narrow .gs-col.gs-flat .gs-nextbadge { display: none; }
+  body.tv-narrow .gs-col.gs-flat .gs-m.next .no b { color: var(--gold-hi); outline: 1.5px solid rgba(var(--gold-rgb),0.7);
+                                                     border-radius: 2px; padding: 0 5px; }
+  /* b53 — 좁은 TV 에선 오른쪽 상자·조 칼럼·경기 줄의 여백을 줄여 이름 칸에 준다 */
+  body.tv-narrow.view-all #bkRight { padding: 10px; }
+  body.tv-narrow .gs-body { gap: 10px; }
+  body.tv-narrow .gs-col { padding-left: 8px; padding-right: 8px; }
+  body.tv-narrow .gs-m { padding: 0 4px; }
+  body.tv-narrow .gs-m .pair { gap: 6px; padding-left: 6px; }
   /* 배지는 거터 안 — 점수칸을 건드리지 않는다 */
   .gs-livebadge, .gs-nextbadge {
     /* ⚠️ 배지가 붙은 행만 거터 내용이 2px 넘쳤다(숫자+시각+배지). 여백도 행에 따라
@@ -1326,11 +1343,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b52--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b52 · 자동갱신</div>
+<!--TVBUILD:b53--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b53 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b52"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b53"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -1906,7 +1923,8 @@
         if (have && need > have + 1) ratio = Math.min(ratio, have / need);
       });
       if (ratio >= 1 || !base) return null;
-      const floor = Math.min(base, GS_NAME_MIN);
+      // b53 — 좁은 TV 에선 한 단계 더(12px) 줄여 말줄임 대신 이름을 다 보인다.
+      const floor = Math.min(base, document.body.classList.contains('tv-narrow') ? GS_NAME_MIN - 1 : GS_NAME_MIN);
       // 0.99 는 반올림 여유 — 딱 맞추면 1px 때문에 말줄임이 남는다.
       return { tns, size: Math.max(floor, Math.floor(base * ratio * 0.99)) };
     });
@@ -2017,9 +2035,19 @@
           : stack.min > side.min + 2);
     if (!better) { body.classList.remove('gs-stack'); gsFit(); }
   }
-  window.addEventListener('resize', gsAutoLayout);
+  // b53 — 왼쪽 줄이기를 먼저(gsAutoLayout 은 줄어든 뒤의 오른쪽 폭으로 잰다)
+  window.addEventListener('resize', () => { tvLeftZoom(); gsAutoLayout(); });
+
+  // b53 — 전체 뷰 왼쪽(700px 로 짠 점수판·순위)을 화면 폭에 맞춰 줄인다. 1920 → 0.82 · 1280 → 0.55 · 하한 0.5.
+  function tvLeftZoom() {
+    const z = Math.max(0.5, Math.min(1, (window.innerWidth * 0.3) / 700));
+    document.body.style.setProperty('--lz', z.toFixed(3));
+    document.body.classList.toggle('tv-narrow', window.innerWidth < 1700);
+  }
+  tvLeftZoom();
 
   function bkApply() {
+    tvLeftZoom();
     // 대회를 못 잡으면 점수판만 (조별 순위·스테이지를 그릴 데이터가 없다)
     const panelOn = !!bkTournament;
     document.body.classList.toggle('bracket-on', panelOn);
@@ -2692,7 +2720,7 @@
       `<span class="tn ${side} ${win ? 'w' : lose ? 'l' : ''}">${tvEsc(name)}</span>`;
     // ⚠️ **한 경기 = 한 줄**(홈 · 점수 · 원정). 예전엔 홈/원정이 위아래 두 줄이라
     //    한 행이 글자 두 줄을 담아야 했고, 15경기면 애초에 들어갈 수가 없었다.
-    return `<div class="gs-m ${cls}">
+    return `<div class="gs-m ${cls}${isNext && !live ? ' next' : ''}">
       <div class="no"><b>${no}</b><i>${tvEsc(m.matchTime || '--:--')}</i>${badge}</div>
       <div class="pair">${tn(hName, hW, aW, 'h')}${scs}${tn(aName, aW, hW, 'a')}</div>
     </div>`;
