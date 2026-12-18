@@ -1326,11 +1326,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b51--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b51 · 자동갱신</div>
+<!--TVBUILD:b52--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b52 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b51"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b52"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -2066,11 +2066,13 @@
   function shortPersonName(name) {
     const s = String(name == null ? "" : name).trim();
     if (!s) return s;
-    // 한글 이름(8.65): 성+이름이 세 글자를 넘으면 이름만 — 띄어 썼으면 끝 낱말 · 붙여 썼으면 네 글자는 뒤 둘(남궁민수 → 민수) · 다섯 글자부터 뒤 셋(자이쩨바이리나 → 이리나)
+    // 한글 이름(8.65): 성+이름이 세 글자를 넘으면 이름만 — 띄어 썼으면 끝 낱말 · 붙여 쓴 이름은 그대로(2026-12-18 — 세 글자로 자르던 짐작을 뺐다 · 계정 이름 힌트는 그대로)
+    // 2026-12-18 — 닉네임(리그 방송 이름)은 줄이지 않는다: 그 이름 자신이 힌트면 그대로(사용자 "모든이름을 세글자로 자르면 안돼 … 닉네임일경우 특히")
+    if (typeof SHORT_NAME_HINTS === "object" && SHORT_NAME_HINTS[s] === s) return s;
     const ko = /[가-힣]/.test(s);
     if (ko && /[A-Za-z]/.test(s)) return s;
     const parts = s.split(/\s+/);
-    if (ko) return parts.join("").length <= 3 ? s : SHORT_NAME_HINTS[s] || (parts.length > 1 ? parts[parts.length - 1] : s.length === 4 ? s.slice(2) : s.slice(-3));
+    if (ko) return parts.join("").length <= 3 ? s : SHORT_NAME_HINTS[s] || (parts.length > 1 ? parts[parts.length - 1] : s);
     if (!/[A-Za-z]/.test(s)) return s;
     return parts[0] || s;
   }
