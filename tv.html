@@ -716,6 +716,13 @@
   .bk-team .sc.sets { display: flex; gap: 0.55em; }   /* b46 — 세트마다 게임 수 */
   .bk-team .sc.sets b { min-width: 1em; text-align: center; font-weight: 800; }
   .bk-team .sc.sets b.sl { opacity: 0.42; }
+  /* b50 — 순위표 맨 아래 순위 산정 한 줄 */
+  .bk-rule-foot { margin: 10px 0 0; padding: 9px 4px 0; width: 100%; box-sizing: border-box; border-top: 1px solid rgba(217,188,122,.35);
+    font-size: 15px; line-height: 1.45; color: rgba(242,236,220,.72); letter-spacing: .3px; }
+  .bk-rule-foot b { color: #D9BC7A; font-weight: 700; }
+  .bk-rule-foot .lbl { font-size: 12px; letter-spacing: 2px; color: #D9BC7A; opacity: .85; margin-right: 8px; }
+  body.theme-classic .bk-rule-foot { color: inherit; }
+  .bk-team .sc.sets b.cur { text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 2px; }   /* b49 — 라이브 지금 세트 */
   .bk-team.win { color: var(--gold); }
   .bk-team.win .sc { color: var(--gold); }
   .bk-team.win .bk-seed { background: linear-gradient(180deg, var(--gold), var(--gold-dim)); color: var(--dark); }
@@ -1319,11 +1326,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b48--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b48 · 자동갱신</div>
+<!--TVBUILD:b50--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b50 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b48"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b50"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -1778,9 +1785,24 @@
   // 지금 코트에서 뛰는 팀 — RTDB 점수판의 팀명·현재 게임스코어.
   // 조별 경기엔 live 플래그가 없어서, 이름이 일치하는 경기를 LIVE 로 물린다.
   let bkLiveA = '', bkLiveB = '', bkLiveGA = 0, bkLiveGB = 0;
+  // b49(2026-12-17 · 사용자 "결승전 점수 … 점수판은 잘 바뀌는데 결승전 트리에서는 바로바로 반영 안되더라고"):
+  // 세트제 경기는 지난 세트(S.a.sets)도 실어 대진 칸에 '6 3 · 지금 게임' 으로 그린다(예전엔 지금 세트 게임만 — [Save Set] 이면 0-0 으로 돌아갔다).
+  let bkLiveSA = [], bkLiveSB = [];
+  let bkLiveSig = '';
+  // 점수판이 세트를 저장했거나(세트 수가 바뀜) 경기가 바뀌면(이름) PS Control 이 대회에 저장한다 — 15초 폴링을 기다리지 않고 곧 다시 읽는다.
+  function bkLiveSigOf(S) {
+    const a = (S && S.a) || {}, b = (S && S.b) || {};
+    return [a.name || '', b.name || '', (a.sets || []).join(','), (b.sets || []).join(',')].join('|');
+  }
+  let bkKickTimer = null;
+  function bkKickPoll() {
+    clearTimeout(bkKickTimer);
+    bkKickTimer = setTimeout(() => { if (typeof bkPollNow === 'function') bkPollNow(); }, 2500);
+  }
   // b39: 코트 두 면 대회(courtSplit)의 다른 코트 점수판 — 코트 id → { A, B, GA, GB }(조별 스테이지 LIVE·게임 점수만 · 이 TV 점수판엔 안 그린다)
   const bkOtherLive = {};
   const bkOtherRefs = {};
+  const bkOtherSig = {};   // b49 — 옆 코트도 세트 저장·경기 바뀜이면 곧 다시 읽는다
   function bkWatchOtherCourts(t) {
     const mine = sbCourtKey();
     const ids = (t && t.courtSplit && Array.isArray(t.courtIds))
@@ -1800,7 +1822,11 @@
         bkOtherLive[id] = {
           A: shortTeamName(((S.a && S.a.name) || '').trim()), B: shortTeamName(((S.b && S.b.name) || '').trim()),
           GA: (S.a && S.a.game) || 0, GB: (S.b && S.b.game) || 0,
+          SA: (S.a && Array.isArray(S.a.sets)) ? S.a.sets.slice() : [], SB: (S.b && Array.isArray(S.b.sets)) ? S.b.sets.slice() : [],
         };
+        const sig = bkLiveSigOf(S);
+        if (bkOtherSig[id] && sig !== bkOtherSig[id]) bkKickPoll();
+        bkOtherSig[id] = sig;
         if (bkTournament) bkApply();
       });
     });
@@ -2017,6 +2043,11 @@
     bkLiveB  = shortTeamName(((S.b && S.b.name) || '').trim());
     bkLiveGA = (S.a && S.a.game) || 0;
     bkLiveGB = (S.b && S.b.game) || 0;
+    bkLiveSA = (S.a && Array.isArray(S.a.sets)) ? S.a.sets.slice() : [];
+    bkLiveSB = (S.b && Array.isArray(S.b.sets)) ? S.b.sets.slice() : [];
+    const sig = bkLiveSigOf(S);
+    if (bkLiveSig && sig !== bkLiveSig) bkKickPoll();
+    bkLiveSig = sig;
     bkApply();
   });
 
@@ -2121,6 +2152,16 @@
   // 정렬 규칙 (앱 calcStandings 와 동일):
   //   ① 승점(승 3 · 무 1 — b48 · 무승부가 없으면 승수와 같다) → ② 이긴 게임 합 → ③ 서로 전적(맞대결 게임 득실)
   // 셋 다 같으면 0 을 돌려 원래 순서를 유지한다(앱도 같다).
+  // b50(2026-12-18 · 사용자 "조별테이블 제일밑부분에 조별 순위 산정방법 적어놓을 수 있어?"): 순위표 맨 아래 한 줄 — 순서는 bkCmpRows·통합 정렬 그대로
+  // (무승부가 없으면 승점 = 승 × 3 이라 '승' 으로 적는다 · 7팀 통합은 이긴 게임 → 득실 → 승)
+  function bkRankRuleText(kind) {
+    if (kind === 'overall') return '<b>이긴 게임</b> → <b>득실</b> → <b>승</b>';
+    if (kind === 'points') return '<b>승점</b>(승 3 · 무 1 · 패 0) → <b>이긴 게임</b> → <b>승자승</b>';
+    return '<b>승</b> → <b>이긴 게임</b> → <b>승자승</b>';
+  }
+  function bkRankRuleHTML(kind) {
+    return `<div class="bk-rule-foot"><span class="lbl">순위 산정</span>${bkRankRuleText(kind)}</div>`;
+  }
   function bkCmpRows(h2h) {
     return (a, b) => {
       const pa = a.points != null ? a.points : (a.wins || 0) * 3 + (a.draws || 0);
@@ -2301,7 +2342,7 @@
       const rows = bkOverallStandings(t);
       bkStandingsLabel = '통합 순위';
       document.getElementById('bkSub').textContent = '통합 순위 · 1~7위';
-      box.innerHTML = rows.length ? bkStandingsTable(rows, { bye: true, diff: true }) : '';   // 7팀은 득실이 순위 2번째 기준이라 칸을 남긴다
+      box.innerHTML = rows.length ? bkStandingsTable(rows, { bye: true, diff: true }) + bkRankRuleHTML('overall') : '';   // 7팀은 득실이 순위 2번째 기준이라 칸을 남긴다
       return;
     }
 
@@ -2326,7 +2367,7 @@
       <div class="bk-group">
         ${multi ? `<div class="bk-group-name">${tvEsc((g.name || '').length <= 2 ? g.name + '조' : g.name)}${g12 ? '<span class="bk-group-rule">1·2위 8강 직행 · 3~6위 16강</span>' : ''}</div>` : ''}
         ${bkStandingsTable(g.rows, { cut: g12 ? 2 : t.playIn16 ? 0 : 4, pts: ptsCol })}
-      </div>`).join('')}</div>`;
+      </div>`).join('')}${bkRankRuleHTML(ptsCol ? 'points' : 'wins')}</div>`;
   }
 
   const BK_ROUND_LABEL = { 1: 'FINAL', 2: 'SEMIFINAL', 4: 'QUARTERFINAL', 8: 'ROUND OF 16', 16: 'ROUND OF 32' };
@@ -2383,7 +2424,13 @@
     // b46(2026-12-13 · 사용자 "결승전 점수 2-0 이렇게 나오는데 6-2 6-4 이런식으로"): 세트제(set3·set2super)는 homeScore 가 세트 승수라
     // 끝난 경기는 세트마다 게임 수를 칸으로 그린다(진 세트는 흐리게) · setScores 가 없거나 라이브면 예전 숫자
     const sets = done && !bye && Array.isArray(m.setScores) && m.setScores.length ? m.setScores : null;
+    // b49: 라이브 세트제 — 지난 세트(점수판 S.a.sets) + 지금 게임(밑줄). 세트를 하나도 저장 안 했으면 예전처럼 지금 게임 하나.
+    const liveSets = le ? bkLiveSetCells(le) : null;
     const scCell = (side) => {
+      if (liveSets) return `<span class="sc sets">${liveSets.map((x) => {
+        const me = side === 'h' ? x.h : x.a, op = side === 'h' ? x.a : x.h;
+        return `<b class="${x.cur ? 'cur' : me > op ? 'sw' : 'sl'}">${tvEsc(me)}</b>`;
+      }).join('')}</span>`;
       if (!sets) return `<span class="sc">${tvEsc(sc(side === 'h' ? hs : as))}</span>`;
       return `<span class="sc sets">${sets.map((x) => {
         const me = Number(side === 'h' ? x.h : x.a), op = Number(side === 'h' ? x.a : x.h);
@@ -2573,15 +2620,23 @@
   function bkLiveEntryOf(t, m) {
     if (m.completed) return null;
     const h = bkPairName(t, m, 'h').trim(), a = bkPairName(t, m, 'a').trim();
-    const all = [{ A: bkLiveA, B: bkLiveB, GA: bkLiveGA, GB: bkLiveGB }].concat(Object.values(bkOtherLive));
+    const all = [{ A: bkLiveA, B: bkLiveB, GA: bkLiveGA, GB: bkLiveGB, SA: bkLiveSA, SB: bkLiveSB }].concat(Object.values(bkOtherLive));
     for (const e of all) {
       if (!e.A || !e.B) continue;
-      if (h === e.A && a === e.B) return { ga: e.GA, gb: e.GB, flip: false };
-      if (h === e.B && a === e.A) return { ga: e.GA, gb: e.GB, flip: true };
+      if (h === e.A && a === e.B) return { ga: e.GA, gb: e.GB, sa: e.SA || [], sb: e.SB || [], flip: false };
+      if (h === e.B && a === e.A) return { ga: e.GA, gb: e.GB, sa: e.SA || [], sb: e.SB || [], flip: true };
     }
     return null;
   }
   function bkIsLiveMatch(t, m) { return !!bkLiveEntryOf(t, m); }
+  // b49: 라이브 경기 칸 — 홈/원정 순서로 [{h, a, cur?}] · 지난 세트가 없으면 null(지금 게임 하나만 그린다)
+  function bkLiveSetCells(le) {
+    const sa = le.flip ? le.sb : le.sa, sb = le.flip ? le.sa : le.sb;
+    if (!sa || !sa.length) return null;
+    const cells = sa.map((v, i) => ({ h: Number(v) || 0, a: Number(sb[i]) || 0 }));
+    cells.push({ h: le.flip ? le.gb : le.ga, a: le.flip ? le.ga : le.gb, cur: true });
+    return cells;
+  }
 
   function bkGroupRowHTML(t, m, no, isNext) {
     const le = bkLiveEntryOf(t, m);
@@ -2946,7 +3001,18 @@
     return best;
   }
 
+  let bkPollBusy = false;
+  // b49: 세트 저장·경기 바뀜 뒤 곧 한 번(bkKickPoll) — 정기 폴링(15초) 줄은 따로 돈다
+  async function bkPollNow() {
+    if (bkPollBusy) { bkKickPoll(); return; }   // 읽는 중이면 그 뒤에 한 번 더(그 읽기는 저장 전 것일 수 있다)
+    bkPollBusy = true;
+    try { await bkFetchOnce(); } finally { bkPollBusy = false; }
+  }
   async function bkPoll() {
+    if (!bkPollBusy) { bkPollBusy = true; try { await bkFetchOnce(); } finally { bkPollBusy = false; } }
+    setTimeout(bkPoll, 15000);
+  }
+  async function bkFetchOnce() {
     try {
       const res = await fetch(`${BK_API}/tournament-store/tournaments`, { headers: { Accept: 'application/json' } });
       if (res.ok) {
@@ -2962,7 +3028,6 @@
         bkApply();
       }
     } catch (e) { /* 네트워크 일시 오류 — 다음 폴링에서 복구 */ }
-    setTimeout(bkPoll, 15000);
   }
   bkPoll();
 </script>
