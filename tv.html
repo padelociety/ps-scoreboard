@@ -1326,11 +1326,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b50--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b50 · 자동갱신</div>
+<!--TVBUILD:b51--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b51 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b50"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b51"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -1470,19 +1470,24 @@
    *    타이브레이크를 할지, 몇 세트 경기인지가 대회마다 달라서 규칙을 박지 않는다).
    */
   function critOf(S, me, you) {
-    const sets = (S.a?.sets || []).length;
     const kind = tbKindOf(S);
-    const isTB = kind === 'tb';
-    const isSTB = kind === 'stb';
     const p = me.point | 0, q = you.point | 0;
+    // 경기 형식 — 몇 세트를 이기면 끝나는가. `matchSets` 1 = 단판(1세트 · set1game8 등) · 그 밖(값 없음 = 옛 스냅샷) = 3세트(2세트 선승).
+    const need = (S.matchSets | 0) === 1 ? 1 : 2;
+    const mine = me.sets || [], theirs = you.sets || [];
+    const mySets = mine.filter((v, i) => v > (theirs[i] | 0)).length;
+    const yourSets = theirs.filter((v, i) => v > (mine[i] | 0)).length;
+    if (mySets >= need || yourSets >= need) return '';      // 이미 끝난 경기엔 배지가 없다
+    // 이 한 점으로 세트를 끝내면 경기도 끝나는가 — 끝나면 매치포인트, 아니면 세트포인트
+    const verdict = mySets + 1 >= need ? 'match point' : 'set point';
 
-    // 타이브레이크: 다음 한 점으로 끝나는가
-    if (isTB || isSTB) {
-      const target = isSTB ? 10 : 7;
-      if (p + 1 >= target && p + 1 - q >= 2) return sets >= 1 ? 'match point' : 'set point';
+    // 타이브레이크(7점) · 슈퍼 타이브레이크(10점 — 그 자체가 마지막 세트) — 2점 차로 다음 한 점에 끝나는가
+    if (kind === 'tb' || kind === 'stb') {
+      const target = kind === 'stb' ? 10 : 7;
+      if (p + 1 >= target && p + 1 - q >= 2) return kind === 'stb' ? 'match point' : verdict;
       return '';
     }
-    // 일반 게임: 다음 한 점으로 게임을 가져가는가
+    // 일반 게임: 다음 한 점으로 게임을 가져가는가 — 결정 포인트(골든 0 · 스타 1·2 · 무제한 99)는 듀스 횟수로
     const decider = (S.deuce || 0) > (typeof S.deuceLimit === 'number' ? S.deuceLimit : 2) || !!S.starForce;
     const winsGame = (p === 3 && q <= 2) || (p === 4) || (p === 3 && q === 3 && decider);
     if (!winsGame) return '';
@@ -1490,10 +1495,7 @@
     const gTarget = gameTargetOf(S);
     const g = (me.game | 0) + 1, h = you.game | 0;
     const winsSet = (g >= gTarget && g - h >= 2) || g === gTarget + 1;
-    if (!winsSet) return '';
-    // 이번 세트로 경기가 끝나는가 — 이미 한 세트를 이겨 뒀다면 매치포인트
-    const mySets = (me.sets || []).filter((v, i) => v > (you.sets || [])[i]).length;
-    return mySets >= 1 ? 'match point' : 'set point';
+    return winsSet ? verdict : '';
   }
   function paintCrit(id, text) {
     const el = document.getElementById(id);
@@ -2149,52 +2151,83 @@
     return Object.values(stats);
   }
 
-  // 정렬 규칙 (앱 calcStandings 와 동일):
-  //   ① 승점(승 3 · 무 1 — b48 · 무승부가 없으면 승수와 같다) → ② 이긴 게임 합 → ③ 서로 전적(맞대결 게임 득실)
-  // 셋 다 같으면 0 을 돌려 원래 순서를 유지한다(앱도 같다).
-  // b50(2026-12-18 · 사용자 "조별테이블 제일밑부분에 조별 순위 산정방법 적어놓을 수 있어?"): 순위표 맨 아래 한 줄 — 순서는 bkCmpRows·통합 정렬 그대로
+  // 정렬 규칙 (b51 · 2026-12-18 — 대회 앱·서버 calcStandings 와 같은 순서):
+  //   ① 승점(승 3 · 무 1 · 패 0 — 무승부가 없으면 승수와 같다) → ② 이긴 게임 합
+  //   → ③ 그 자리에서 같은 팀들끼리만 본 미니 리그(그 팀들 사이 경기의 승점 → 그 경기들의 이긴 게임 · 두 팀이면 승자승과 같다)
+  //   → ④ 전체 득실(이긴 게임 − 진 게임) → ⑤ 시드 번호(작을수록 위 · 시드가 없으면 신청 순)
+  // ⚠️ 쌍 비교(a 와 b 의 맞대결)로 정렬하면 세 팀이 물고 물리면(A>B · B>C · C>A) 답이 입력 순서에 따라 바뀐다 —
+  //    그래서 ①② 로 줄을 세운 뒤 **동률 묶음 단위로** ③~⑤ 를 매긴다(입력 순서와 무관).
+  // b50(2026-12-18 · 사용자 "조별테이블 제일밑부분에 조별 순위 산정방법 적어놓을 수 있어?"): 순위표 맨 아래 한 줄 — 순서는 bkRankRows·통합 정렬 그대로
   // (무승부가 없으면 승점 = 승 × 3 이라 '승' 으로 적는다 · 7팀 통합은 이긴 게임 → 득실 → 승)
   function bkRankRuleText(kind) {
     if (kind === 'overall') return '<b>이긴 게임</b> → <b>득실</b> → <b>승</b>';
-    if (kind === 'points') return '<b>승점</b>(승 3 · 무 1 · 패 0) → <b>이긴 게임</b> → <b>승자승</b>';
-    return '<b>승</b> → <b>이긴 게임</b> → <b>승자승</b>';
+    if (kind === 'points') return '<b>승점</b>(승 3 · 무 1 · 패 0) → <b>이긴 게임</b> → <b>승자승</b> → <b>득실</b>';
+    return '<b>승</b> → <b>이긴 게임</b> → <b>승자승</b> → <b>득실</b>';
   }
   function bkRankRuleHTML(kind) {
     return `<div class="bk-rule-foot"><span class="lbl">순위 산정</span>${bkRankRuleText(kind)}</div>`;
   }
-  function bkCmpRows(h2h) {
-    return (a, b) => {
-      const pa = a.points != null ? a.points : (a.wins || 0) * 3 + (a.draws || 0);
-      const pb = b.points != null ? b.points : (b.wins || 0) * 3 + (b.draws || 0);
-      if (pb !== pa) return pb - pa;
-      if ((b.gamesWon || 0) !== (a.gamesWon || 0)) return (b.gamesWon || 0) - (a.gamesWon || 0);
-      const ia = a.team && a.team.id, ib = b.team && b.team.id;
-      return (h2h[ib] && h2h[ib][ia]) || 0;   // 양수면 b 가 맞대결에서 앞섰다는 뜻
+  // ①② — 승점 → 이긴 게임. 같으면 0(그 묶음은 bkRankRows 가 ③~⑤ 로 가른다).
+  function bkCmpRows(a, b) {
+    const pa = a.points != null ? a.points : (a.wins || 0) * 3 + (a.draws || 0);
+    const pb = b.points != null ? b.points : (b.wins || 0) * 3 + (b.draws || 0);
+    if (pb !== pa) return pb - pa;
+    return (b.gamesWon || 0) - (a.gamesWon || 0);
+  }
+  // 시드 순서 열쇠 — 조의 팀(또는 신청서)의 시드 번호 · 없으면 신청 순(10000 + 신청 줄 번호) · 둘 다 없으면 맨 뒤.
+  function bkSeedKeyOf(t) {
+    const regs = (t && t.registrations) || [];
+    return (team) => {
+      if (!team) return Infinity;
+      const ri = regs.findIndex((r) => r && r.id === team.id);
+      const reg = ri >= 0 ? regs[ri] : null;
+      const sd = parseInt(team.seed != null && team.seed !== '' ? team.seed : (reg && reg.seed), 10);
+      if (sd > 0) return sd;
+      return ri >= 0 ? 10000 + ri : Infinity;
     };
   }
-
-  // 맞대결 게임 득실 — h2h[a][b] = a 가 b 상대로 낸 (딴 게임 - 준 게임) 합.
-  // tournament-app.js calcStandings 와 같은 정의(승패 수가 아니라 게임 마진).
-  function bkH2HInto(rounds, h2h) {
-    (rounds || []).forEach((rd) => (rd || []).forEach((m) => {
-      if (!m.completed || m.home == null || m.away == null) return;
-      const d = (m.homeScore || 0) - (m.awayScore || 0);
-      (h2h[m.home] || (h2h[m.home] = {}))[m.away] = ((h2h[m.home] || {})[m.away] || 0) + d;
-      (h2h[m.away] || (h2h[m.away] = {}))[m.home] = ((h2h[m.away] || {})[m.home] || 0) - d;
-    }));
+  // 줄 세우기 — rows 는 bkStandingsOf 의 줄 · rounds 는 그 줄들이 친 경기 전부(통합이면 모든 조).
+  function bkRankRows(rows, rounds, seedKey) {
+    const key = seedKey || (() => Infinity);
+    const sorted = rows.slice().sort(bkCmpRows);
+    const out = [];
+    for (let i = 0; i < sorted.length;) {
+      let j = i + 1;
+      while (j < sorted.length && bkCmpRows(sorted[i], sorted[j]) === 0) j++;
+      const tie = sorted.slice(i, j);
+      if (tie.length > 1) {
+        const mini = {};
+        tie.forEach((r) => { if (r.team) mini[r.team.id] = { pts: 0, gw: 0 }; });
+        (rounds || []).forEach((rd) => (rd || []).forEach((m) => {
+          if (!m || !m.completed) return;
+          const h = mini[m.home], a = mini[m.away];
+          if (!h || !a) return;   // 묶음 밖 팀과의 경기는 세지 않는다
+          const hs = m.homeScore || 0, as = m.awayScore || 0;
+          h.gw += hs; a.gw += as;
+          if (hs > as) h.pts += 3; else if (hs < as) a.pts += 3; else { h.pts += 1; a.pts += 1; }
+        }));
+        const mo = (r) => (r.team && mini[r.team.id]) || { pts: 0, gw: 0 };
+        const diff = (r) => (r.gamesWon || 0) - (r.gamesLost || 0);
+        tie.sort((a, b) => (mo(b).pts - mo(a).pts) || (mo(b).gw - mo(a).gw) || (diff(b) - diff(a))
+          || ((key(a.team) === key(b.team)) ? 0 : (key(a.team) < key(b.team) ? -1 : 1)));
+      }
+      out.push(...tie);
+      i = j;
+    }
+    return out;
   }
 
   // 두 조 통합 순위.
-  // 기본 = 앱 calcStandings 와 동일: ① 이긴 매치 수(승) → ② 이긴 게임 합 → ③ 서로 전적.
+  // 기본 = 조별과 같은 bkRankRows: ① 승점 → ② 이긴 게임 → ③ 동률 팀끼리 미니 리그 → ④ 득실 → ⑤ 시드(다른 조끼리는 맞대결이 없어 ③ 은 0).
   // 예외 = 7팀 스페셜(maxTeams=7)만 앱 rankSpecial7 과 동일: 이긴 게임 → 득실차 → 승.
   //   3팀조는 2경기, 4팀조는 3경기라 승수를 1순위로 쓰면 4팀조가 유리해서다.
   //   이 순위가 앱에서 8강 시드(1위 부전승)를 정하므로 TV 도 같은 규칙을 써야 표와 대진이 안 어긋난다.
   // ⚠️ 예전엔 7팀 규칙을 모든 대회에 적용해서 승수가 3순위로 밀려 있었다.
   function bkOverallStandings(t) {
     const rows = [];
-    const h2h = {};
+    const allRounds = [];
     (t.groups || []).forEach((g) => {
-      bkH2HInto(g.rounds, h2h);
+      (g.rounds || []).forEach((rd) => allRounds.push(rd));
       bkStandingsOf(g.teams, g.rounds).forEach((s) => rows.push({ ...s, groupName: g.name }));
     });
     if (parseInt(t.maxTeams, 10) === 7) {
@@ -2206,8 +2239,7 @@
       });
       return rows;
     }
-    rows.sort(bkCmpRows(h2h));
-    return rows;
+    return bkRankRows(rows, allRounds, bkSeedKeyOf(t));
   }
 
   // b48 — 12팀 두 조(대회 앱 drawIsGroups12 와 같은 판정): 정원 12 · format12 'groups' · 조에 든 팀 11~12.
@@ -2223,10 +2255,7 @@
   // 통합 순위를 쓰는 건 7팀 스페셜뿐이다(rankSpecial7 → 1위 부전승).
   function bkGroupStandings(t) {
     return (t.groups || []).map((g) => {
-      const h2h = {};
-      bkH2HInto(g.rounds, h2h);
-      const rows = bkStandingsOf(g.teams, g.rounds);
-      rows.sort(bkCmpRows(h2h));
+      const rows = bkRankRows(bkStandingsOf(g.teams, g.rounds), g.rounds, bkSeedKeyOf(t));
       return { name: g.name || '', rows };
     });
   }

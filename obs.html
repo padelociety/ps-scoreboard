@@ -396,19 +396,24 @@
    *    타이브레이크를 할지, 몇 세트 경기인지가 대회마다 달라서 규칙을 박지 않는다).
    */
   function critOf(S, me, you) {
-    const sets = (S.a?.sets || []).length;
     const kind = tbKindOf(S);
-    const isTB = kind === 'tb';
-    const isSTB = kind === 'stb';
     const p = me.point | 0, q = you.point | 0;
+    // 경기 형식 — 몇 세트를 이기면 끝나는가. `matchSets` 1 = 단판(1세트 · set1game8 등) · 그 밖(값 없음 = 옛 스냅샷) = 3세트(2세트 선승).
+    const need = (S.matchSets | 0) === 1 ? 1 : 2;
+    const mine = me.sets || [], theirs = you.sets || [];
+    const mySets = mine.filter((v, i) => v > (theirs[i] | 0)).length;
+    const yourSets = theirs.filter((v, i) => v > (mine[i] | 0)).length;
+    if (mySets >= need || yourSets >= need) return '';      // 이미 끝난 경기엔 배지가 없다
+    // 이 한 점으로 세트를 끝내면 경기도 끝나는가 — 끝나면 매치포인트, 아니면 세트포인트
+    const verdict = mySets + 1 >= need ? 'match point' : 'set point';
 
-    // 타이브레이크: 다음 한 점으로 끝나는가
-    if (isTB || isSTB) {
-      const target = isSTB ? 10 : 7;
-      if (p + 1 >= target && p + 1 - q >= 2) return sets >= 1 ? 'match point' : 'set point';
+    // 타이브레이크(7점) · 슈퍼 타이브레이크(10점 — 그 자체가 마지막 세트) — 2점 차로 다음 한 점에 끝나는가
+    if (kind === 'tb' || kind === 'stb') {
+      const target = kind === 'stb' ? 10 : 7;
+      if (p + 1 >= target && p + 1 - q >= 2) return kind === 'stb' ? 'match point' : verdict;
       return '';
     }
-    // 일반 게임: 다음 한 점으로 게임을 가져가는가
+    // 일반 게임: 다음 한 점으로 게임을 가져가는가 — 결정 포인트(골든 0 · 스타 1·2 · 무제한 99)는 듀스 횟수로
     const decider = (S.deuce || 0) > (typeof S.deuceLimit === 'number' ? S.deuceLimit : 2) || !!S.starForce;
     const winsGame = (p === 3 && q <= 2) || (p === 4) || (p === 3 && q === 3 && decider);
     if (!winsGame) return '';
@@ -416,10 +421,7 @@
     const gTarget = gameTargetOf(S);
     const g = (me.game | 0) + 1, h = you.game | 0;
     const winsSet = (g >= gTarget && g - h >= 2) || g === gTarget + 1;
-    if (!winsSet) return '';
-    // 이번 세트로 경기가 끝나는가 — 이미 한 세트를 이겨 뒀다면 매치포인트
-    const mySets = (me.sets || []).filter((v, i) => v > (you.sets || [])[i]).length;
-    return mySets >= 1 ? 'match point' : 'set point';
+    return winsSet ? verdict : '';
   }
   /**
    * 타이틀바 배지 하나에 두 팀을 합쳐 그린다.
