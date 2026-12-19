@@ -327,7 +327,7 @@
       <!-- ⚠️ 버전 표시가 없으면 "새 기능이 아직 안 보이는데" 를 확인할 방법이 없다 —
            새로고침을 했는지, 배포가 안 끝난 건지, 진짜로 없는 건지를 가를 수 없다.
            TV 의 `TV b22` 배지와 같은 역할. sw.js 의 CACHE 와 **함께** 올릴 것. -->
-      <span class="build caps" id="psBuild">b49</span>
+      <span class="build caps" id="psBuild">b50</span>
       <div class="conn caps"><i id="connDot"></i><span id="connText">Connecting</span></div>
       <button class="tbtn caps" id="btnVoice" onclick="toggleVoice()"><i></i><span>Voice On</span></button>
       <button class="tbtn caps" id="btnMusic" onclick="toggleMusic()"><i></i><span>Music Off</span></button>
@@ -1690,9 +1690,12 @@
       }
     }, true);
     if (changed && d > 0) speakGame();   // 내릴 때는 침묵 — 정정이지 게임 종료가 아니다
-    // 단판 녹아웃이면 이 순간이 기록 지점이다. 세트제는 [Save Set] 이 맡는다 —
-    // 세트제에서 게임마다 보내면 '세트 승수' 가 아직 안 끝난 세트로 계속 들실러린다.
-    if (changed && !tdSetMode) tdMaybeSave();
+    // 단판 녹아웃이면 이 순간이 기록 지점이다.
+    // b50(2026-12-19 · 사용자 "PS 컨트롤로 결승전 하고 있는데 이 점수는 플레이어스에는 반영이 안 되네 … 라이브로") —
+    // 세트제도 게임마다 보낸다. 다만 점수는 tdScore(false) 그대로 = **끝난 세트만**(세트 승수·세트별 게임) + live:true —
+    // 진행 중인 세트는 싣지 않는다(세트 승수가 아직 안 끝난 세트로 흔들리지 않게 · 대회 앱 라이브 패널과 같은 규칙).
+    // 예전엔 [Save Set] 전까지 아무것도 안 보내 앱 대진표가 '-' 에 LIVE 표시도 없었다.
+    if (changed) tdMaybeSave();
   };
 
   /* ── 세트·매치 포인트 판정 ─ tv.html·obs.html 과 **글자까지 같은** 세 함수 ──────
