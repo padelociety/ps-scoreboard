@@ -1129,6 +1129,10 @@
   .gs-col.gs-flat .gs-m { grid-template-columns: var(--gs-no, 132px) minmax(0, 1fr); }
   .gs-col.gs-flat .gs-m .no {
     flex-direction: row; align-items: baseline; justify-content: flex-end; gap: 7px;
+    /* b55 — 한 줄(flex-wrap 한 줄)을 행 가운데로. `align-items: baseline` 만 두면 줄이 행 맨 위에
+       붙어 번호·시각이 이름보다 위로 떠 보였다(2026-12-19 사용자 *"숫자나 시간이 약간 위로 정렬"*).
+       wrap 이어야 align-content 가 먹는다 — 폭은 gsFlatGutter 가 재서 넣어 실제로 줄이 넘어가지 않는다. */
+    flex-wrap: wrap; align-content: center;
   }
   /* 한 줄이 되면 위 여백은 오히려 베이스라인을 흔든다 */
   .gs-col.gs-flat .gs-livebadge, .gs-col.gs-flat .gs-nextbadge { margin-top: 0; align-self: center; }
@@ -1343,11 +1347,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b54--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b54 · 자동갱신</div>
+<!--TVBUILD:b55--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b55 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b54"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b55"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
