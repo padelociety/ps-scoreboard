@@ -1244,9 +1244,57 @@
   body.view-all.bk-ko .bk-groups.multi .bk-table th { height: 20px; font-size: 10px; padding: 0 4px; }
   body.view-all.bk-ko .bk-groups.multi .bk-table td { font-size: 17px; padding: 0 4px; }
   body.view-all.bk-ko .bk-groups.multi .bk-table td.nm { font-size: 17px; max-width: 230px; }
+  /* ══════════ 아메리카노 판 (b58 · 2026-12-22) ══════════
+   * 오늘 이 코트에서 아메리카노를 치면(서버 /americano-board/tv) 화면 전체가 이번 라운드 + 순위로 바뀐다. */
+  #amPanel { display:none; position:fixed; inset:0; z-index:50; background:var(--tv-bg); color:var(--cream); font-family:var(--ui);
+    font-variant-numeric:var(--num); padding:2.6vh 2.2vw 2.4vh; flex-direction:column; gap:2vh; }
+  body.am-on #amPanel { display:flex; }
+  body.am-on .sb-wrap { visibility:hidden; }
+  .am-head { display:flex; align-items:baseline; gap:1.6vw; border-bottom:2px solid rgba(var(--gold-rgb),.45); padding-bottom:1.4vh; }
+  .am-title { font-size:4.4vh; font-weight:700; color:var(--gold-hi); white-space:nowrap; }
+  .am-round { font-size:4.4vh; font-weight:700; white-space:nowrap; }
+  .am-sub { font-size:2.5vh; color:var(--muted); white-space:nowrap; }
+  .am-now { margin-left:auto; font-size:4.4vh; font-weight:600; }
+  .am-body { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1.62fr) minmax(0,1fr); gap:2vw; }
+  .am-left { min-height:0; display:flex; flex-direction:column; gap:1.8vh; }
+  .am-courts { flex:1; min-height:0; display:grid; gap:1.6vh 1.2vw; grid-auto-rows:minmax(0,1fr); }
+  .am-court { min-width:0; min-height:0; border:2px solid rgba(var(--gold-rgb),.28); border-radius:1.4vh; background:rgba(var(--cream-rgb),.045);
+    padding:1.6vh 1.4vw; display:flex; flex-direction:column; justify-content:center; gap:1vh; }
+  .am-court.mine { border-color:var(--gold-hi); background:rgba(var(--gold-rgb),.13); }
+  .am-court h3 { font-size:2.7vh; font-weight:600; color:var(--gold); display:flex; align-items:center; gap:.8vw; white-space:nowrap; }
+  .am-court h3 b { font-size:2.1vh; color:var(--dark); background:var(--gold-hi); border-radius:.6vh; padding:.3vh .7vw; font-weight:700; }
+  .am-court h3 i { margin-left:auto; font-style:normal; font-size:2.2vh; color:var(--muted); font-weight:500; }
+  .am-team { display:flex; align-items:center; gap:1vw; min-width:0; }
+  .am-team .n { flex:1; min-width:0; font-size:var(--am-name,5vh); line-height:1.22; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .am-team .s { font-size:var(--am-score,6vh); line-height:1; font-weight:700; color:var(--gold-hi); min-width:1.3em; text-align:right; }
+  .am-team.lose .n, .am-team.lose .s { opacity:.55; }
+  .am-vs { height:1px; background:rgba(var(--cream-rgb),.18); }
+  .am-foot { font-size:2.5vh; line-height:1.45; color:var(--cream); }
+  .am-foot div { overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .am-foot .am-next { display:flex; align-items:baseline; }
+  .am-next section { flex:1; min-width:0; }
+  .am-next.two section { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:1.4vw; font-size:2.1vh; }
+  .am-next p { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .am-next em { font-style:normal; color:var(--muted); margin-right:.6vw; }
+  .am-next i { font-style:normal; color:var(--muted); }
+  .am-foot span { white-space:nowrap; color:var(--gold); font-weight:600; margin-right:.7vw; }
+  .am-rank { min-height:0; min-width:0; display:flex; flex-direction:column; }
+  .am-rank h3 { font-size:2.7vh; font-weight:600; color:var(--gold); padding-bottom:.9vh; }
+  .am-cols { flex:1; min-height:0; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); column-gap:1.4vw; align-content:start; }
+  .am-row { display:grid; grid-template-columns:1.9em minmax(0,1fr) auto auto; gap:.5em; align-items:center; min-width:0; overflow:hidden;
+    border-top:1px solid rgba(var(--cream-rgb),.13); }
+  .am-cols.two .am-row { grid-template-columns:1.5em minmax(0,1fr) auto; }
+  .am-cols.two .w { display:none; }
+  .am-row .r { color:var(--muted); font-weight:600; }
+  .am-row .n { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .am-row .w { color:var(--muted); font-size:.72em; white-space:nowrap; }
+  .am-row .p { font-weight:700; color:var(--gold-hi); min-width:1.9em; text-align:right; }
+  .am-row.top .r, .am-row.top .n { color:var(--gold-hi); }
 </style>
 </head>
 <body>
+
+<div id="amPanel" aria-label="아메리카노"></div>
 
 <div class="sb-wrap">
 
@@ -1348,11 +1396,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b57--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b57 · 자동갱신</div>
+<!--TVBUILD:b58--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b58 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b57"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b58"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -3132,6 +3180,111 @@
     } catch (e) { /* 네트워크 일시 오류 — 다음 폴링에서 복구 */ }
   }
   bkPoll();
+
+  /* ══════════════ 아메리카노 (b58 · 2026-12-22) ══════════════
+   * 사용자: "코트 2개를 이용해서 아메리카노를 할 수 있는 시스템". 대진·점수는 리그 앱 태블릿이 넣고, 여기는 그리기만 한다.
+   * 데이터: GET {API}/americano-board/tv?court=<이 TV 코트>(공개 읽기 · 이름과 점수뿐 · 15초마다). 이 코트에서 여는 오늘 것이
+   * 없으면 null → 예전 화면 그대로. 끄기 ?americano=0. 순위·라운드는 서버(utils/americanoPlay)가 센 값 — 여기서 다시 세지 않는다. */
+  let amData = null;
+  const amPanel = document.getElementById('amPanel');
+  // 이름은 다른 화면과 같은 짧은 이름(shortPersonName) — 줄였을 때 다른 사람과 같아지면 그 사람들은 원래 이름 그대로(순위가 헷갈린다).
+  let amShort = {};
+  function amNames(list) {
+    const by = {};
+    (list || []).forEach((x) => { const k = shortPersonName(x.name); (by[k] = by[k] || []).push(x.name); });
+    const out = {};
+    Object.keys(by).forEach((k) => { if (by[k].length === 1) out[by[k][0]] = k; });
+    return out;
+  }
+  const amName = (n) => amShort[n] || n;
+  function amTeam(names) { return (names || []).map(amName).join(' · '); }
+  function amCourtHTML(c, points) {
+    const s = c.score;
+    const line = (names, mine, other) => '<div class="am-team' + (s && mine < other ? ' lose' : '') + '"><div class="n">' + tvEsc(amTeam(names)) + '</div>' +
+      (s ? '<div class="s">' + tvEsc(mine) + '</div>' : '') + '</div>';
+    return '<div class="am-court' + (c.mine ? ' mine' : '') + '"><h3>' + tvEsc(c.court) + (c.mine ? '<b>이 코트</b>' : '') +
+      '<i>' + (s ? '끝' : points ? tvEsc(points) + '점 경기' : '') + '</i></h3>' +
+      line(c.teamA, s && s.a, s && s.b) + '<div class="am-vs"></div>' + line(c.teamB, s && s.b, s && s.a) + '</div>';
+  }
+  // 순위 한 칸에 몇 줄까지 — 넘으면 두 칸으로(읽을 수 있는 글자 크기를 지킨다).
+  function amRankCols(n) { return n > 16 ? 2 : 1; }
+  function amHTML(d) {
+    const cur = d.current || { courts: [], resters: [] };
+    amShort = amNames(d.standings);
+    const n = cur.courts.length;
+    const rest = (cur.resters || []).map(amName).join(', ');
+    const next = d.next ? d.next.courts.map((c) => '<p><em>' + tvEsc(c.court) + '</em>' + tvEsc(amTeam(c.teamA)) + ' <i>vs</i> ' + tvEsc(amTeam(c.teamB)) + '</p>').join('') : '';
+    const list = d.standings || [];
+    const cols = amRankCols(list.length);
+    return '<div class="am-head"><div class="am-title">' + (d.format === 'mexicano' ? '멕시카노' : '아메리카노') + '</div>' +
+      '<div class="am-round">' + (d.allDone && d.format !== 'mexicano' ? '모든 라운드 끝' : '라운드 ' + tvEsc(cur.no) + (d.roundCount ? ' / ' + tvEsc(d.roundCount) : '')) + '</div>' +
+      '<div class="am-sub">' + tvEsc(d.startTime) + ' ~ ' + tvEsc(d.endTime) + '</div><div class="am-now" id="amNow"></div></div>' +
+      '<div class="am-body"><div class="am-left"><div class="am-courts" style="grid-template-columns:repeat(' + (n > 2 ? 2 : 1) + ',minmax(0,1fr))">' +
+      cur.courts.map((c) => amCourtHTML(c, d.pointsPerMatch)).join('') + '</div>' +
+      (rest || next ? '<div class="am-foot">' + (rest ? '<div><span>쉬는 사람</span>' + tvEsc(rest) + '</div>' : '') +
+        (next ? '<div class="am-next' + (n > 2 ? ' two' : '') + '"><span>다음 라운드</span><section>' + next + '</section></div>' : '') + '</div>' : '') + '</div>' +
+      '<div class="am-rank"><h3>순위</h3><div class="am-cols' + (cols > 1 ? ' two' : '') + '" style="grid-template-rows:repeat(' + Math.max(1, Math.ceil(list.length / cols)) + ',auto)">' +
+      list.map((x) => '<div class="am-row' + (x.rank <= 3 && x.played ? ' top' : '') + '"><span class="r">' + tvEsc(x.played ? x.rank : '-') + '</span><span class="n">' + tvEsc(amName(x.name)) +
+        '</span><span class="w">' + tvEsc(x.won) + '승</span><span class="p">' + tvEsc(x.points) + '</span></div>').join('') + '</div></div></div>';
+  }
+  // 이름이 칸을 넘으면 그 라운드 전부를 같은 크기로 줄인다(코트마다 글자 크기가 다르면 지저분하다) · 순위 줄 높이는 사람 수로.
+  function amFit() {
+    if (!amData) return;
+    const vh = window.innerHeight / 100;
+    const box = amPanel.querySelector('.am-courts');
+    const cards = [...amPanel.querySelectorAll('.am-court')];
+    if (box && cards.length) {
+      let f = Math.min(8 * vh, cards[0].clientHeight * 0.24);
+      const names = [...amPanel.querySelectorAll('.am-team .n')];
+      for (let i = 0; i < 40; i += 1) {
+        box.style.setProperty('--am-name', f + 'px');
+        box.style.setProperty('--am-score', f * 1.15 + 'px');
+        const over = names.some((e) => e.scrollWidth > e.clientWidth + 1) || cards.some((e) => e.scrollHeight > e.clientHeight + 1);
+        if (!over || f <= 14) break;
+        f *= 0.94;
+      }
+    }
+    const list = amPanel.querySelector('.am-cols');
+    if (list && list.children.length) {
+      const rows = Math.ceil(list.children.length / amRankCols(list.children.length));
+      const h = Math.min(6.4 * vh, list.clientHeight / rows);
+      const rowsEl = [...list.children];
+      let f = Math.min(3.6 * vh, h * 0.62);
+      for (let i = 0; i < 20; i += 1) {
+        rowsEl.forEach((e) => { e.style.height = h + 'px'; e.style.fontSize = f + 'px'; });
+        if (f <= 12 || !rowsEl.some((e) => e.children[1].scrollWidth > e.children[1].clientWidth + 1)) break;
+        f *= 0.93;
+      }
+    }
+  }
+  function amClock() {
+    const el = document.getElementById('amNow');
+    if (el && bkQS.get('clock') !== '0') el.textContent = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+  }
+  let amSig = '';
+  function amApply(d) {
+    amData = d && d.current ? d : null;
+    document.body.classList.toggle('am-on', !!amData);
+    const sig = JSON.stringify(amData);
+    if (sig === amSig) return;
+    amSig = sig;
+    amPanel.innerHTML = amData ? amHTML(amData) : '';
+    amClock(); amFit();
+  }
+  async function amPoll() {
+    try {
+      const id = sbCourtKey();
+      const res = await fetch(BK_API + '/americano-board/tv' + (id ? '?court=' + encodeURIComponent(id) : ''), { headers: { Accept: 'application/json' } });
+      if (res.ok) { const j = await res.json(); amApply(j && j.data && j.data.americano); }
+    } catch (e) { /* 네트워크 일시 오류 — 보던 화면 그대로, 다음에 다시 */ }
+    setTimeout(amPoll, 15000);
+  }
+  if (bkQS.get('americano') !== '0') {
+    amPoll();
+    setInterval(amClock, 1000);
+    window.addEventListener('resize', amFit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(amFit);
+  }
 </script>
 </body>
 </html>
