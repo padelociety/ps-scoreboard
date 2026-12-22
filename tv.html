@@ -1333,15 +1333,15 @@
   .am-next i { font-style:normal; color:var(--muted); }
   .am-foot span { white-space:nowrap; color:var(--gold); font-weight:600; margin-right:.7vw; }
   .am-rank { min-height:0; min-width:0; display:flex; flex-direction:column; }
-  .am-rank h3 { font-size:2.7vh; font-weight:600; color:var(--gold); padding-bottom:.9vh; }
+  .am-rank h3 { font-size:2.7vh; font-weight:600; color:var(--gold); padding-bottom:.9vh; display:flex; align-items:baseline; }
+  .am-rank h3 i { margin-left:auto; font-style:normal; font-weight:500; font-size:2.1vh; color:var(--muted); }
   .am-cols { flex:1; min-height:0; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); column-gap:1.4vw; align-content:start; }
   .am-row { display:grid; grid-template-columns:1.9em minmax(0,1fr) auto auto; gap:.5em; align-items:center; min-width:0; overflow:hidden;
     border-top:1px solid rgba(var(--cream-rgb),.13); }
-  .am-cols.two .am-row { grid-template-columns:1.5em minmax(0,1fr) auto; }
-  .am-cols.two .w { display:none; }
+  .am-cols.two .am-row { grid-template-columns:1.5em minmax(0,1fr) auto auto; gap:.35em; }
   .am-row .r { color:var(--muted); font-weight:600; }
   .am-row .n { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .am-row .w { color:var(--muted); font-size:.72em; white-space:nowrap; }
+  .am-row .w { color:var(--cream); font-size:.8em; font-weight:600; white-space:nowrap; } /* b60 — 끝난 경기 수(공평한지 본다 · 승수는 뺐다) */
   .am-row .p { font-weight:700; color:var(--gold-hi); min-width:1.9em; text-align:right; }
   .am-row.top .r, .am-row.top .n { color:var(--gold-hi); }
 </style>
@@ -1452,11 +1452,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b59--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b59 · 자동갱신</div>
+<!--TVBUILD:b60--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b60 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b59"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b60"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -3279,9 +3279,9 @@
       cur.courts.map((c) => amCourtHTML(c, d.pointsPerMatch)).join('') + '</div>' +
       (rest || next ? '<div class="am-foot">' + (rest ? '<div><span>쉬는 사람</span>' + tvEsc(rest) + '</div>' : '') +
         (next ? '<div class="am-next' + (n > 2 ? ' two' : '') + '"><span>다음 라운드</span><section>' + next + '</section></div>' : '') + '</div>' : '') + '</div>' +
-      '<div class="am-rank"><h3>순위</h3><div class="am-cols' + (cols > 1 ? ' two' : '') + '" style="grid-template-rows:repeat(' + Math.max(1, Math.ceil(list.length / cols)) + ',auto)">' +
+      '<div class="am-rank"><h3>순위<i>끝난 경기 · 점수</i></h3><div class="am-cols' + (cols > 1 ? ' two' : '') + '" style="grid-template-rows:repeat(' + Math.max(1, Math.ceil(list.length / cols)) + ',auto)">' +
       list.map((x) => '<div class="am-row' + (x.rank <= 3 && x.played ? ' top' : '') + '"><span class="r">' + tvEsc(x.played ? x.rank : '-') + '</span><span class="n">' + tvEsc(amName(x.name)) +
-        '</span><span class="w">' + tvEsc(x.won) + '승</span><span class="p">' + tvEsc(x.points) + '</span></div>').join('') + '</div></div></div>';
+        '</span><span class="w">' + tvEsc(x.played || 0) + '경기</span><span class="p">' + tvEsc(x.points) + '</span></div>').join('') + '</div></div></div>';
   }
   // 이름이 칸을 넘으면 그 라운드 전부를 같은 크기로 줄인다(코트마다 글자 크기가 다르면 지저분하다) · 순위 줄 높이는 사람 수로.
   function amFit() {
