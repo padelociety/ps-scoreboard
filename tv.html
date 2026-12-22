@@ -1322,6 +1322,13 @@
   .am-team .n { flex:1; min-width:0; font-size:var(--am-name,5vh); line-height:1.22; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .am-team .s { font-size:var(--am-score,6vh); line-height:1; font-weight:700; color:var(--gold-hi); min-width:1.3em; text-align:right; }
   .am-team.lose .n, .am-team.lose .s { opacity:.55; }
+  .am-pod { flex:1; min-height:0; display:flex; flex-direction:column; gap:1.8vh; }
+  .am-pd { flex:1; min-height:0; min-width:0; display:flex; align-items:center; gap:1.6vw; padding:0 2vw; border:2px solid rgba(var(--gold-rgb),.28); border-radius:1.4vh; background:rgba(var(--cream-rgb),.045); }
+  .am-pd.p1 { flex:1.8; border-color:var(--gold-hi); background:rgba(var(--gold-rgb),.13); }
+  .am-pd b { font-size:4vh; color:var(--gold); white-space:nowrap; min-width:2.4em; }
+  .am-pd .n { flex:1; min-width:0; font-size:6vh; line-height:1.25; font-weight:700; }
+  .am-pd.p1 .n { font-size:9vh; color:var(--gold-hi); }
+  .am-pd .s { font-size:4.4vh; font-weight:700; white-space:nowrap; }
   .am-vs { height:1px; background:rgba(var(--cream-rgb),.18); }
   .am-foot { font-size:2.5vh; line-height:1.45; color:var(--cream); }
   .am-foot div { overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
@@ -1457,11 +1464,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b61--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b61 · 자동갱신</div>
+<!--TVBUILD:b62--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b62 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b61"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b62"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -3289,6 +3296,12 @@
     for (let i = 0; i < list.length; i += per) out += '<div class="am-col">' + head + list.slice(i, i + per).map((x) => amRankRow(x, two)).join('') + '</div>';
     return '<div class="am-cols' + (two ? ' two' : '') + '">' + out + '</div>';
   }
+  // b62 — 태블릿에서 [끝내기] 를 누르면 왼쪽이 1·2·3위로 바뀐다(동점이면 같은 칸에 나란히).
+  function amPodium(list) {
+    const at = (k) => list.filter((x) => x.rank === k && x.played);
+    return '<div class="am-pod">' + [1, 2, 3].map((k) => [k, at(k)]).filter((x) => x[1].length).map(([k, xs]) =>
+      '<div class="am-pd p' + k + '"><b>' + (k === 1 ? '우승' : k + '위') + '</b><span class="n">' + tvEsc(xs.map((x) => amName(x.name)).join(' · ')) + '</span><span class="s">' + tvEsc(xs[0].points) + '점</span></div>').join('') + '</div>';
+  }
   function amHTML(d) {
     const cur = d.current || { courts: [], resters: [] };
     amShort = amNames(d.standings);
@@ -3297,11 +3310,11 @@
     const next = d.next ? d.next.courts.map((c) => '<p><em>' + tvEsc(c.court) + '</em>' + tvEsc(amTeam(c.teamA)) + ' <i>vs</i> ' + tvEsc(amTeam(c.teamB)) + '</p>').join('') : '';
     const list = d.standings || [];
     return '<div class="am-head"><div class="am-title">' + (d.format === 'mexicano' ? '멕시카노' : '아메리카노') + '</div>' +
-      '<div class="am-round">' + (d.allDone && d.format !== 'mexicano' ? '모든 라운드 끝' : '라운드 ' + tvEsc(cur.no) + (d.roundCount ? ' / ' + tvEsc(d.roundCount) : '')) + '</div>' +
+      '<div class="am-round">' + (d.finished ? '최종 순위' : d.allDone && d.format !== 'mexicano' ? '모든 라운드 끝' : '라운드 ' + tvEsc(cur.no) + (d.roundCount ? ' / ' + tvEsc(d.roundCount) : '')) + '</div>' +
       '<div class="am-sub">' + tvEsc(d.startTime) + ' ~ ' + tvEsc(d.endTime) + '</div><div class="am-now" id="amNow"></div></div>' +
-      '<div class="am-body"><div class="am-left"><div class="am-courts" style="grid-template-columns:repeat(' + (n > 2 ? 2 : 1) + ',minmax(0,1fr))">' +
-      cur.courts.map((c) => amCourtHTML(c, d.pointsPerMatch)).join('') + '</div>' +
-      (rest || next ? '<div class="am-foot">' + (rest ? '<div><span>쉬는 사람</span>' + tvEsc(rest) + '</div>' : '') +
+      '<div class="am-body"><div class="am-left">' + (d.finished ? amPodium(list) : '<div class="am-courts" style="grid-template-columns:repeat(' + (n > 2 ? 2 : 1) + ',minmax(0,1fr))">' +
+      cur.courts.map((c) => amCourtHTML(c, d.pointsPerMatch)).join('') + '</div>') +
+      (!d.finished && (rest || next) ? '<div class="am-foot">' + (rest ? '<div><span>쉬는 사람</span>' + tvEsc(rest) + '</div>' : '') +
         (next ? '<div class="am-next' + (n > 2 ? ' two' : '') + '"><span>다음 라운드</span><section>' + next + '</section></div>' : '') + '</div>' : '') + '</div>' +
       '<div class="am-rank"><h3>순위' + (list.some((x) => x.bonus) ? '<i>쉼 = 쉰 라운드 평균 점수(점수에 포함)</i>' : '') + '</h3>' + amRankHTML(list) + '</div></div>';
   }
