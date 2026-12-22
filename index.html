@@ -186,6 +186,15 @@
   /* ═══════ SETTINGS 서랍 — 오른쪽에서 밀려온다 ═══════ */
   .drawer-bg{position:fixed;inset:0;background:rgba(7,27,32,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
   .drawer{position:fixed;top:0;right:0;bottom:0;width:min(600px,100%);background:var(--ink2);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .25s;z-index:51;overflow-y:auto;padding:0 20px 40px;display:flex;flex-direction:column;gap:24px}
+  .lesson-sheet{display:none;position:fixed;inset:0;z-index:60;background:rgba(7,27,32,.82);align-items:center;justify-content:center;padding:16px}
+  body.lesson-open .lesson-sheet{display:flex}
+  .lesson-box{width:min(560px,100%);background:var(--ink);border:1px solid var(--line2);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:14px}
+  .lesson-box h2{font-size:22px;line-height:1.3}
+  .lesson-box p{color:var(--muted);font-size:14px;line-height:1.5}
+  .lesson-box .seg{flex:none;height:64px}
+  .lesson-box .close{height:56px;border:1px solid var(--line2);border-radius:6px;font-size:16px;font-weight:700}
+  .lesson-box #lsMsg{color:var(--terra)}
+  .lesson-box #lsMsg:empty{display:none}
   body.settings-open .drawer-bg{opacity:1;pointer-events:auto}
   body.settings-open .drawer{transform:none}
   .s-head{position:sticky;top:0;z-index:1;background:var(--ink2);flex:none;height:56px;display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line)}
@@ -247,7 +256,10 @@
     .top{height:auto;padding:6px 10px;row-gap:4px;gap:8px;flex-wrap:wrap}
     .top-title{font-size:13px}
     .top-right{gap:6px;margin-left:0;width:100%}
-    .tbtn{height:30px;padding:0 8px;font-size:10px}
+    .tbtn{height:30px;padding:0 8px;font-size:10px;letter-spacing:.5px;white-space:nowrap}
+    .top-right .conn span,.top-right .build{display:none}
+    .top-right{gap:6px}
+    .lesson-box .seg button{font-size:13px}
     .tv{display:none}
     .body{grid-template-columns:1fr 1fr;grid-template-areas:"a b" "r r";gap:6px 8px;padding:6px 8px}
     .body>.team[aria-label="Team A"]{grid-area:a}
@@ -327,13 +339,24 @@
       <!-- ⚠️ 버전 표시가 없으면 "새 기능이 아직 안 보이는데" 를 확인할 방법이 없다 —
            새로고침을 했는지, 배포가 안 끝난 건지, 진짜로 없는 건지를 가를 수 없다.
            TV 의 `TV b22` 배지와 같은 역할. sw.js 의 CACHE 와 **함께** 올릴 것. -->
-      <span class="build caps" id="psBuild">b50</span>
+      <span class="build caps" id="psBuild">b51</span>
       <div class="conn caps"><i id="connDot"></i><span id="connText">Connecting</span></div>
       <button class="tbtn caps" id="btnVoice" onclick="toggleVoice()"><i></i><span>Voice On</span></button>
       <button class="tbtn caps" id="btnMusic" onclick="toggleMusic()"><i></i><span>Music Off</span></button>
+      <button class="tbtn caps" id="btnLesson" onclick="openLesson()"><i></i><span class="kr">레슨 안내</span></button>
       <button class="tbtn caps" onclick="openSettings()">Settings</button>
     </div>
   </header>
+
+  <div class="lesson-sheet" id="lessonSheet" role="dialog" aria-label="레슨 안내">
+    <div class="lesson-box kr">
+      <h2>TV에 레슨 안내가 떠 있어요</h2>
+      <div class="seg"><button data-lp="kind" onclick="pickLesson({p:'kind'})">레슨 종류</button><button data-lp="price" onclick="pickLesson({p:'price'})">개인 · 2인 가격</button><button data-lp="group" onclick="pickLesson({p:'group'})">PSA 그룹 가격</button></div>
+      <div class="seg"><button data-lc="coach" onclick="pickLesson({c:'coach'})">코치</button><button data-lc="head" onclick="pickLesson({c:'head'})">헤드코치</button></div>
+      <p id="lsMsg"></p>
+      <button class="close" onclick="closeLesson()">TV를 점수판으로</button>
+    </div>
+  </div>
 
   <!-- ── TV 미러 프리뷰 ── -->
   <section class="tv" aria-label="TV mirror">
@@ -671,6 +694,7 @@
   // 방송 위 띠 소식(b33 · 2026-11-13) — banner-edit.html 이 scoreboard.ticker 에 적고 banner.html 이 읽는다.
   // ⚠️ push() 가 노드를 통째로 set 하므로 들고 있다가 그대로 되싣는다(안 그러면 점수 하나 올릴 때마다 소식이 지워진다).
   let tickerLines = null;
+  let nodeReady = false; // 점수판 칸에 두 팀이 있는가(b51 레슨 안내)
 
   /* ── 듀스 규칙 (26S3) ──────────────────────────────────────────────────────
    * 26S2 는 **골든포인트**였다 — 40-40 이면 그 한 점으로 게임이 끝난다. 빠른 대신
@@ -795,6 +819,7 @@
   // Firebase 실시간 동기화 (다른 기기에서 열어도 현재 데이터 표시)
   let _firstLoad = true;
   onValue(sbRef, snap => {
+    nodeReady = !!(snap.val() && snap.val().a);
     if (snap.val()) {
       S = snap.val();
       nodeVisible = S.visible !== false;
@@ -1496,7 +1521,8 @@
     //    오버레이가 지난 점수를 달고 방송에 돌아온다. 그 밖의 푸시는 노드에 있던 값을 그대로 싣는다.
     //    liveState() 엔 넣지 않는다 — 세 파일이 글자 단위로 맞춰 둔 판정 함수가 그 한 벌을 읽는다.
     if (show) nodeVisible = true;
-    set(sbRef, { ...liveState(), tvTheme, visible: nodeVisible, nameHints: hintPairsFor([S.a && S.a.name, S.b && S.b.name]), ...(tickerLines ? { ticker: tickerLines } : {}) });
+    // tvLesson(TV 레슨 안내 · b51)은 점수를 움직이면 지운다 — 경기를 시작하면 TV 가 점수판으로 돌아간다. 그 밖의 푸시는 그대로 되싣는다.
+    set(sbRef, { ...liveState(), tvTheme, visible: nodeVisible, tvLesson: (!show && S.tvLesson) || null, nameHints: hintPairsFor([S.a && S.a.name, S.b && S.b.name]), ...(tickerLines ? { ticker: tickerLines } : {}) });
     renderPreview();
     renderCP();
     try { lgMaybeBroadcastLive(); } catch (_) {}
@@ -1525,6 +1551,21 @@
     syncTvThemeBtn();
     push();   // 바로 내보낸다 — TV 는 다음 스냅샷에서 즉시 갈아입는다
   };
+
+  // ── TV 레슨 안내 (b51 · 2026-12-22) ── 이 코트 TV(tv.html b59)에 레슨 종류·가격을 띄운다. 점수판 칸의 tvLesson 하나만 적는다.
+  let lessonNow = { p: 'kind', c: 'coach' };
+  function sendLesson(on) {
+    if (!nodeReady) push();   // 한 번도 안 쓴 코트 칸 — tvLesson 만 적으면 두 팀이 없는 점수판이 된다
+    set(ref(db, sbPathOf(SB_COURT) + '/tvLesson'), on ? { ...lessonNow, at: Date.now() } : null)
+      .catch(() => { $('lsMsg').textContent = 'TV 로 보내지 못했어요 — 인터넷 연결을 확인해 주세요'; });
+    $('lsMsg').textContent = '';
+    $('btnLesson').classList.toggle('on', on);
+    document.querySelectorAll('#lessonSheet [data-lp]').forEach((b) => b.classList.toggle('on', b.dataset.lp === lessonNow.p));
+    document.querySelectorAll('#lessonSheet [data-lc]').forEach((b) => b.classList.toggle('on', b.dataset.lc === lessonNow.c));
+  }
+  window.openLesson = () => { lessonNow = { p: 'kind', c: 'coach' }; document.body.classList.add('lesson-open'); sendLesson(true); };
+  window.pickLesson = (next) => { lessonNow = { ...lessonNow, ...next }; sendLesson(true); };
+  window.closeLesson = () => { document.body.classList.remove('lesson-open'); sendLesson(false); };
 
   window.openSettings  = () => document.body.classList.add('settings-open');
   window.closeSettings = () => document.body.classList.remove('settings-open');

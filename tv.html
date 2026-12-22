@@ -1244,6 +1244,60 @@
   body.view-all.bk-ko .bk-groups.multi .bk-table th { height: 20px; font-size: 10px; padding: 0 4px; }
   body.view-all.bk-ko .bk-groups.multi .bk-table td { font-size: 17px; padding: 0 4px; }
   body.view-all.bk-ko .bk-groups.multi .bk-table td.nm { font-size: 17px; max-width: 230px; }
+  /* ══════════ 레슨 안내 (b59 · 2026-12-22) ══════════ 목업 design/mockups/tv_lesson_info. 치수는 1920×1080 기준 px × --u. */
+  #lsPanel{display:none;--u:min(calc(100vw / 1920),calc(100vh / 1080));position:fixed;inset:0;z-index:60;background:var(--tv-bg);color:var(--cream);font-family:var(--ui);flex-direction:column;padding:calc(56*var(--u)) calc(80*var(--u)) calc(48*var(--u));word-break:keep-all;font-variant-numeric:var(--num);--ls-dim:rgba(var(--cream-rgb),.66);--ls-mid:rgba(var(--cream-rgb),.82)}
+  body.ls-on #lsPanel{display:flex}
+  body.ls-on .sb-wrap{visibility:hidden}
+  #lsBtn{--u:min(calc(100vw / 1920),calc(100vh / 1080));position:fixed;right:calc(40*var(--u));bottom:calc(40*var(--u));z-index:40;height:calc(64*var(--u));padding:0 calc(34*var(--u));border-radius:calc(14*var(--u));border:2px solid var(--gold);color:var(--gold-hi);background:transparent;font:700 calc(28*var(--u)) var(--ui);cursor:pointer}
+  body.view-all #lsBtn,body.bracket-on #lsBtn,body.am-on #lsBtn,body.ls-on #lsBtn,body.no-ls #lsBtn{display:none}
+  #lsPanel button:focus-visible,#lsBtn:focus-visible{outline:4px solid var(--gold-hi);outline-offset:4px}
+  .ls-head{display:flex;align-items:center;gap:calc(28*var(--u));height:calc(96*var(--u))}
+  .ls-head img{height:calc(96*var(--u))}
+  .ls-head h1{font-size:calc(60*var(--u));font-weight:700;flex:1}
+  .ls-seg{display:flex;border:2px solid rgba(var(--gold-rgb),.55);border-radius:calc(14*var(--u));overflow:hidden}
+  .ls-seg button,.ls-foot button{appearance:none;border:0;background:none;font-family:var(--ui);cursor:pointer}
+  .ls-seg button{padding:0 calc(40*var(--u));height:calc(76*var(--u));font-size:calc(32*var(--u));font-weight:600;color:var(--ls-dim)}
+  .ls-seg button.on{background:var(--gold-hi);color:var(--dark);font-weight:700}
+  .ls-main{flex:1;min-height:0;margin:calc(34*var(--u)) 0 calc(30*var(--u));display:flex}
+  .ls-foot{display:flex;align-items:center;gap:calc(16*var(--u))}
+  .ls-foot button{height:calc(76*var(--u));padding:0 calc(40*var(--u));border-radius:calc(14*var(--u));font-size:calc(30*var(--u));font-weight:600;color:var(--ls-mid);background:rgba(var(--cream-rgb),.07)}
+  .ls-foot button.on{background:var(--cream);color:var(--dark);font-weight:700}
+  .ls-foot .x{margin-left:auto;background:none;border:2px solid rgba(var(--cream-rgb),.35)}
+  .ls-kinds{flex:1;display:grid;grid-template-columns:repeat(3,1fr)}
+  .ls-k{padding:calc(24*var(--u)) calc(56*var(--u)) 0;border-left:1px solid rgba(var(--gold-rgb),.3);display:flex;flex-direction:column}
+  .ls-k:first-child{padding-left:0;border:0}
+  .ls-k:last-child{padding-right:0}
+  .ls-k svg{height:calc(128*var(--u));width:auto;align-self:flex-start}
+  .ls-k h2{font-size:calc(58*var(--u));margin-top:calc(26*var(--u));line-height:1.2}
+  .ls-k .who{font-size:calc(33*var(--u));line-height:1.5;color:var(--ls-mid);margin-top:calc(18*var(--u));min-height:calc(104*var(--u))}
+  .ls-k .t{font-size:calc(30*var(--u));color:var(--ls-dim);margin-top:calc(22*var(--u))}
+  .ls-k .p{margin-top:auto;font-size:calc(32*var(--u));color:var(--ls-mid);line-height:1.4}
+  .ls-k .p b{display:block;font-size:calc(76*var(--u));color:var(--gold-hi);line-height:1.15}
+  .ls-g{flex:1;display:flex;flex-direction:column}
+  .ls-two{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:calc(88*var(--u))}
+  .ls-two section{display:flex;flex-direction:column}
+  .ls-two h2{font-size:calc(44*var(--u));margin-bottom:calc(6*var(--u))}
+  .ls-two h2 small{font-size:calc(28*var(--u));font-weight:400;color:var(--ls-dim);margin-left:calc(12*var(--u))}
+  .ls-t{width:100%;height:100%;border-collapse:collapse;table-layout:fixed}
+  .ls-t col.d{width:calc(112*var(--u))}
+  .ls-t col.w{width:calc(86*var(--u))}
+  .ls-t th{font-size:calc(32*var(--u));font-weight:600;color:var(--ls-dim);text-align:right;padding:calc(10*var(--u)) 0;border-bottom:2px solid var(--gold)}
+  .ls-t td{text-align:right;border-bottom:1px solid rgba(var(--cream-rgb),.14);font-size:calc(40*var(--u));font-weight:700;line-height:1.15}
+  .ls-t td small{display:block;font-size:calc(25*var(--u));font-weight:400;color:var(--ls-dim);margin-top:4px}
+  .ls-t td.d{text-align:left;font-size:calc(42*var(--u))}
+  .ls-t td.w{text-align:left;font-weight:600;font-size:calc(36*var(--u))}
+  .ls-t .pk td.w{color:var(--gold-hi)}
+  .ls-t.grp col.d{width:calc(230*var(--u))}
+  .ls-t.grp col.w{width:calc(150*var(--u))}
+  .ls-t.grp td{font-size:calc(54*var(--u))}
+  .ls-t.grp td.d{font-size:calc(58*var(--u))}
+  .ls-t.grp td.w{font-size:calc(36*var(--u))}
+  .ls-t.grp td.tot{color:var(--ls-mid);font-weight:600;font-size:calc(46*var(--u))}
+  .ls-t.grp td.four{color:var(--gold-hi)}
+  .ls-note{font-size:calc(29*var(--u));color:var(--ls-mid);padding-top:calc(24*var(--u));display:flex;justify-content:space-between}
+  .ls-note b{color:var(--gold-hi)}
+  .ls-note b.o{color:var(--cream);margin-right:calc(10*var(--u))}
+  .ls-note b.k{margin:0 calc(10*var(--u)) 0 calc(58*var(--u))}
   /* ══════════ 아메리카노 판 (b58 · 2026-12-22) ══════════
    * 오늘 이 코트에서 아메리카노를 치면(서버 /americano-board/tv) 화면 전체가 이번 라운드 + 순위로 바뀐다. */
   #amPanel { display:none; position:fixed; inset:0; z-index:50; background:var(--tv-bg); color:var(--cream); font-family:var(--ui);
@@ -1295,6 +1349,8 @@
 <body>
 
 <div id="amPanel" aria-label="아메리카노"></div>
+<button type="button" id="lsBtn">레슨 안내</button>
+<div id="lsPanel" aria-label="레슨 안내"></div>
 
 <div class="sb-wrap">
 
@@ -1396,11 +1452,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b58--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b58 · 자동갱신</div>
+<!--TVBUILD:b59--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b59 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b58"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b59"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -3285,6 +3341,124 @@
     window.addEventListener('resize', amFit);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(amFit);
   }
+  /* ══════════════ 레슨 안내 (b59 · 2026-12-22) ══════════════
+   * 사용자: "사람들이 체험 오고 설명을 해줘야 되는데 … 버튼 하나 누르면 레슨 관련 가격 이런 거 뜨는 것". 목업 design/mockups/tv_lesson_info.
+   * 여는 곳: 이 화면 오른쪽 아래 [레슨 안내] · 키보드 L · PS Control [레슨 안내](점수판 칸의 tvLesson {p, c, at}).
+   * 닫히는 때: [점수판으로] · Esc · PS Control 이 끔 · **점수가 움직이면** · 10분 동안 아무도 안 만지면. 끄기 ?lesson=0(버튼만 숨긴다).
+   * ⚠️ 가격은 2026-11-29 대표 가격표(홈페이지 /invite '레슨 가격 보기' — padelsociety public/price/) 그대로다. 요금이 바뀌면 둘 다 고친다.
+   *    [일반, 피크] × [1회, 4회, 8회] · grp = 그룹 1회 [일반, 피크]. */
+  const LESSON_PRICE = {
+    coach: {
+      one: { 30: [[50000, 180000, 320000], [60000, 220000, 400000]], 60: [[85000, 300000, 520000], [100000, 360000, 640000]] },
+      two: { 30: [[60000, 220000, 400000], [70000, 260000, 480000]], 60: [[100000, 360000, 640000], [120000, 440000, 800000]] },
+      grp: { 60: [90000, 110000], 90: [130000, 160000], 120: [160000, 200000] },
+    },
+    head: {
+      one: { 30: [[60000, 210000, 360000], [72000, 250000, 430000]], 60: [[96000, 340000, 580000], [120000, 420000, 720000]] },
+      two: { 30: [[72000, 250000, 430000], [86000, 300000, 520000]], 60: [[115000, 400000, 690000], [144000, 500000, 860000]] },
+      grp: { 60: [100000, 120000], 90: [140000, 170000], 120: [170000, 210000] },
+    },
+  };
+  const LS_PAGES = [['kind', '레슨 종류', '어떤 레슨이 있나요?'], ['price', '개인 · 2인 가격', '개인 · 2인 레슨 가격'], ['group', 'PSA 그룹 가격', 'PSA 그룹 레슨 가격']];
+  const LS_COACH = [['coach', '코치'], ['head', '헤드코치']];
+  const LS_IDLE_MS = 10 * 60 * 1000;
+  const lsWon = (n) => Number(n).toLocaleString('ko-KR');
+  // 나눠떨어지지 않으면 백 원 단위로 '약'
+  function lsPer(total, n) { const v = total / n, r = Math.round(v / 100) * 100; return (r === v ? '' : '약 ') + lsWon(r); }
+  function lsPeople(n) { // 첫 사람(금색) = 코치
+    let s = '';
+    for (let i = 0; i < n; i += 1) {
+      const x = 40 + i * 78, c = i ? 'var(--cream)' : 'var(--gold-hi)';
+      s += '<circle cx="' + x + '" cy="28" r="20" style="fill:' + c + '"/><path d="M' + (x - 31) + ' 122 v-30 a31 31 0 0 1 62 0 v30z" style="fill:' + c + '"/>';
+    }
+    return '<svg viewBox="0 0 ' + (n * 78 + 4) + ' 124" aria-hidden="true">' + s + '</svg>';
+  }
+  function lsRows(table, cells) {
+    return Object.keys(table).map((d) => [0, 1].map((k) => '<tr class="' + (k ? 'pk' : '') + '">' + (k ? '' : '<td class="d" rowspan="2">' + d + '분</td>') +
+      '<td class="w">' + (k ? '피크' : '일반') + '</td>' + cells(table[d][k]) + '</tr>').join('')).join('');
+  }
+  function lsLessonTable(t, title, sub) {
+    return '<section><h2>' + title + '<small>' + sub + '</small></h2><table class="ls-t"><colgroup><col class="d"><col class="w"><col><col><col></colgroup><tr><th colspan="2"></th><th>1회</th><th>4회</th><th>8회</th></tr>' +
+      lsRows(t, (v) => v.map((x, i) => '<td>' + lsWon(x) + (i ? '<small>회당 ' + lsWon(x / [1, 4, 8][i]) + '</small>' : '') + '</td>').join('')) + '</table></section>';
+  }
+  function lsHTML(page, coach) {
+    const p = LESSON_PRICE[coach];
+    const note = '<div class="ls-note"><span><b class="o">일반</b>평일 00:00–18:00<b class="k">피크</b>평일 18:00–24:00 · 주말 · 공휴일</span><span>주니어(만 18세 이하) <b>10% 할인</b></span></div>';
+    let body;
+    if (page === 'price') {
+      body = '<div class="ls-g"><div class="ls-two">' + lsLessonTable(p.one, '개인 레슨', '1:1') + lsLessonTable(p.two, '2인 레슨', '두 명 합계') + '</div>' + note + '</div>';
+    } else if (page === 'group') {
+      body = '<div class="ls-g"><table class="ls-t grp"><colgroup><col class="d"><col class="w"><col><col><col><col></colgroup><tr><th colspan="2"></th><th>그룹 1회</th><th>2명이면 1인</th><th>3명이면 1인</th><th>4명이면 1인</th></tr>' +
+        lsRows(p.grp, (v) => '<td class="tot">' + lsWon(v) + '</td><td>' + lsPer(v, 2) + '</td><td>' + lsPer(v, 3) + '</td><td class="four">' + lsPer(v, 4) + '</td>') + '</table>' + note + '</div>';
+    } else {
+      body = '<div class="ls-kinds">' + [
+        [2, '개인 레슨', '코치와 1:1. 내 자세와 약점에만 집중해요.', '30분 · 60분', '60분 8회면 회당', lsPer(p.one[60][0][2], 8)],
+        [3, '2인 레슨', '친구·가족과 둘이. 둘이 나눠 내요.', '30분 · 60분', '60분 8회면 1인 회당', lsPer(p.two[60][0][2], 16)],
+        [5, 'PSA 그룹', '2~4명이 게임처럼 배워요. 인원이 많을수록 1인 금액이 내려가요.', '60분 · 90분 · 120분', '60분 4명이면 1인', lsPer(p.grp[60][0], 4)],
+      ].map((x) => '<div class="ls-k">' + lsPeople(x[0]) + '<h2>' + x[1] + '</h2><div class="who">' + x[2] + '</div><div class="t">' + x[3] + '</div><div class="p">' + x[4] + '<b>' + x[5] + '원</b>일반 시간 기준</div></div>').join('') + '</div>';
+    }
+    const btn = (attr, list, on) => list.map((x) => '<button type="button" ' + attr + '="' + x[0] + '" class="' + (x[0] === on ? 'on' : '') + '">' + x[1] + '</button>').join('');
+    return '<div class="ls-head"><img src="brand/psa-crest-cream.png" alt=""><h1>' + LS_PAGES.find((x) => x[0] === page)[2] + '</h1><div class="ls-seg">' + btn('data-c', LS_COACH, coach) + '</div></div>' +
+      '<div class="ls-main">' + body + '</div><div class="ls-foot">' + btn('data-p', LS_PAGES, page) + '<button type="button" class="x" data-x="1">점수판으로</button></div>';
+  }
+  // 점수판 칸에서 무엇을 할까 — 순수 함수(테스트가 떼어 돌린다). seen = 마지막으로 본 { at, sig }.
+  function lsDecide(seen, S, open, now) {
+    const L = (S && S.tvLesson) || null;
+    const side = (t) => [t && t.point, t && t.game, (t && t.sets) || []];
+    const next = { at: L ? L.at || 0 : 0, sig: JSON.stringify([side(S && S.a), side(S && S.b)]) };
+    if (!seen) return { seen: next, act: L && Math.abs(now - next.at) < 10 * 60 * 1000 ? 'open' : '' }; // TV 를 새로 켰을 때 옛 신호로 열지 않는다
+    if (L && next.at !== seen.at) return { seen: next, act: 'open' };
+    if (!open) return { seen: next, act: '' };
+    if (next.sig !== seen.sig || (!L && seen.at)) return { seen: next, act: 'close' };
+    return { seen: next, act: '' };
+  }
+  const lsPanel = document.getElementById('lsPanel');
+  let lsState = { p: 'kind', c: 'coach' }, lsOpen = false, lsSeen = null, lsTimer = null;
+  function lsShow(next, focus) {
+    const s = { ...lsState, ...next };
+    if (!LS_PAGES.some((x) => x[0] === s.p)) s.p = 'kind';
+    if (!LESSON_PRICE[s.c]) s.c = 'coach';
+    lsState = s; lsOpen = true;
+    lsPanel.innerHTML = lsHTML(s.p, s.c);
+    document.body.classList.add('ls-on');
+    const f = lsPanel.querySelector(focus === 'c' ? '.ls-seg .on' : '.ls-foot .on');
+    if (f) f.focus({ preventScroll: true });
+    clearTimeout(lsTimer);
+    lsTimer = setTimeout(lsHide, LS_IDLE_MS);
+  }
+  function lsHide() {
+    clearTimeout(lsTimer);
+    lsOpen = false; lsState = { p: 'kind', c: 'coach' };
+    document.body.classList.remove('ls-on');
+    lsPanel.innerHTML = '';
+  }
+  lsPanel.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.x) lsHide();
+    else if (b.dataset.c) lsShow({ c: b.dataset.c }, 'c');
+    else if (b.dataset.p) lsShow({ p: b.dataset.p });
+  });
+  document.getElementById('lsBtn').addEventListener('click', () => lsShow({}));
+  if (bkQS.get('lesson') === '0') document.body.classList.add('no-ls');
+  document.addEventListener('keydown', (e) => { // 키보드·TV 리모컨 — L 열고 닫기 · ←→ 장 · ↑↓ 코치/헤드코치 · Esc 닫기
+    if (e.key === 'l' || e.key === 'L' || e.key === 'ㅣ') { if (lsOpen) lsHide(); else lsShow({}); return; }
+    if (!lsOpen) return;
+    const i = LS_PAGES.findIndex((x) => x[0] === lsState.p), n = LS_PAGES.length;
+    if (e.key === 'Escape') lsHide();
+    else if (e.key === 'ArrowRight') lsShow({ p: LS_PAGES[(i + 1) % n][0] });
+    else if (e.key === 'ArrowLeft') lsShow({ p: LS_PAGES[(i + n - 1) % n][0] });
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') lsShow({ c: lsState.c === 'coach' ? 'head' : 'coach' }, 'c');
+    else return;
+    e.preventDefault();
+  });
+  ref.on('value', (snap) => {
+    const S = snap.val() || {};
+    const r = lsDecide(lsSeen, S, lsOpen, Date.now());
+    lsSeen = r.seen;
+    if (r.act === 'open') lsShow({ p: S.tvLesson.p, c: S.tvLesson.c });
+    else if (r.act === 'close') lsHide();
+  });
 </script>
 </body>
 </html>
