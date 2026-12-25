@@ -1464,11 +1464,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b62--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b62 · 자동갱신</div>
+<!--TVBUILD:b63--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b63 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b62"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b63"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -3304,6 +3304,7 @@
   }
   function amHTML(d) {
     const cur = d.current || { courts: [], resters: [] };
+    addShortNameHints(d.nameHints || []); // b63 — 외국인 회원은 이름만(계정의 성·이름 칸 · 서버)
     amShort = amNames(d.standings);
     const n = cur.courts.length;
     const rest = (cur.resters || []).map(amName).join(', ');
