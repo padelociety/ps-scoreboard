@@ -1464,11 +1464,11 @@
 
 <!-- 빌드 표시 — TV가 최신 파일을 로드했는지 육안 확인용 (캐시 판별). -->
 <!-- b25(2026-10-19): 대회 팀·선수·조 이름을 HTML 에 실을 때 이스케이프(tvEsc). b26(2026-11-21): 우상단 현재 시각 + 테마 버튼 작게. b27: 테마 버튼 숨김(?switch=1 이면 보임). b28: 현재 시각을 점수판 제목 바 안으로. b29: 8강 카드에 진행 순서 칩(1~4경기). b30: 트리 위→아래를 1,2,3,4 순으로(4강 짝 안에서만 정렬). b31(2026-12-10): 10팀 본선 16강부터(playIn)면 8강 칩은 두 번째 라운드에(정렬은 안 함). -->
-<!--TVBUILD:b63--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b63 · 자동갱신</div>
+<!--TVBUILD:b65--><div id="tvBuild" style="position:fixed;left:8px;bottom:6px;z-index:9999;font:600 12px/1 'IBM Plex Sans KR',sans-serif;color:rgba(255,255,255,.35);letter-spacing:1px;pointer-events:none;">TV b65 · 자동갱신</div>
 <script>
 // 자동 업데이트 — 서버의 tv.html 빌드가 바뀌면 스스로 새로고침(키오스크 무인 갱신, ?x= 불필요).
 (function () {
-  var BUILD = "b63"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
+  var BUILD = "b65"; // ⚠️ 배포마다 위 <!--TVBUILD:xx--> 와 함께 증가시킬 것
   function check() {
     fetch(location.pathname + "?_ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -2956,7 +2956,7 @@
   }
   function bkCatLabel(t) {
     const d = String(t.date || '').slice(0, 10).split('-');
-    const cat = [BK_CAT[t.categoryGender], BK_CAT[t.categoryLevel]].filter(Boolean).join(' ');
+    const cat = [t.categoryGender === 'openDoubles' && t.categoryLevel ? '' : BK_CAT[t.categoryGender], BK_CAT[t.categoryLevel]].filter(Boolean).join(' ');
     return [d.length === 3 ? d[1] + '.' + d[2] : '', cat || (t.name || '')].filter(Boolean).join(' ');
   }
   function bkEventChampions(t) {
@@ -3122,7 +3122,7 @@
     // 나란히 열려 대회명만으론 구분이 안 되기 때문이다(2026-09-05 실제로 헷갈렸다).
     if (all) {
       const d = String(t.date || '').slice(0, 10).split('-');
-      const cat = [BK_CAT[t.categoryGender], BK_CAT[t.categoryLevel]].filter(Boolean).join(' ');
+      const cat = [t.categoryGender === 'openDoubles' && t.categoryLevel ? '' : BK_CAT[t.categoryGender], BK_CAT[t.categoryLevel]].filter(Boolean).join(' ');
       document.getElementById('bkTitle').textContent = bkStandingsLabel;
       document.getElementById('bkSub').textContent =
         [t.name || t.title || '', cat, d.length === 3 ? d[1] + '/' + d[2] : ''].filter(Boolean).join(' · ');
@@ -3138,6 +3138,7 @@
     goldMinus: '골드-', gold: '골드', goldPlus: '골드+',
     platinumMinus: '플레티넘-', platinum: '플레티넘', platinumPlus: '플레티넘+',
     bronzeToPlatinum: '브실골플',   // 브론즈~플래티넘 전 등급 통합
+    Open: '오픈',
   };
 
   // 오늘 날짜(TV 로컬) "YYYY-MM-DD" — 대회 date 필드와 같은 모양으로 맞춘다.
